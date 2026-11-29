@@ -301,11 +301,11 @@ function previewModal(plan){
   const item = h => `<div style="padding:7px 0;border-bottom:1px solid var(--line)">${h}</div>`;
   openModal(`<h2>Pratinjau import</h2><p class="muted">Sumber: ${esc(plan.sumber)}</p>
   <div class="kpi" style="grid-template-columns:repeat(4,1fr);margin-top:8px"><div>Baru<b>${plan.baru.length}</b></div><div>Berubah<b>${plan.ubah.length}</b></div><div>Sama<b>${plan.sama}</b></div><div>Lewat<b>${plan.lewat.length}</b></div></div>
-  ${plan.ubah.length ? '<h3>Berubah</h3>' + plan.ubah.map(({m,ch}) => item(`<b>${esc(m.nama)}</b><br><span class="muted">${fmtCh(m,ch)}</span>${(ch.hpp ?? m.hpp) >= (ch.harga ?? m.harga) ? '<br><span class="neg">⚠️ HPP ≥ harga jual</span>' : ''}`)).join('') : ''}
-  ${plan.baru.length ? '<h3 style="margin-top:10px">Tidak cocok dengan menu kasir</h3><p class="muted">Kalau namanya beda tulisan, pasangkan ke menu yang ada — pilihan ini diingat untuk import berikutnya.</p>' + plan.baru.map((r, i) => item(`<b>${esc(r.nama)}</b><br><span class="muted">Harga ${rp(r.harga)} · HPP ${r.hpp == null ? '<span class="neg">kosong (dianggap 0)</span>' : rp(r.hpp)}</span>
+  ${plan.lewat.length ? `<div class="warnbox" style="margin-top:10px"><b>⚠️ ${plan.lewat.length} menu dilewati</b> — tidak ikut diimport:${plan.lewat.map(x => `<br>• ${esc(x)}`).join('')}<br><span style="font-size:12px">Perbaiki di file/Kalkulator (mis. isi harga jual), lalu import lagi.</span></div>` : ''}
+  ${plan.baru.length ? '<h3 style="margin-top:10px">Perlu dipilih: tidak cocok dengan menu kasir</h3><p class="muted">Nama beda tulisan? Pasangkan ke menu yang ada — pilihan ini diingat untuk import berikutnya.</p>' + plan.baru.map((r, i) => item(`<b>${esc(r.nama)}</b><br><span class="muted">Harga ${rp(r.harga)} · HPP ${r.hpp == null ? '<span class="neg">kosong (dianggap 0)</span>' : rp(r.hpp)}</span>
     <select data-map="${i}" style="margin-top:6px;padding:8px"><option value="">➕ Tambah sebagai menu baru</option>${S.menu.map(m => `<option value="${m.id}">↪ Perbarui: ${esc(m.nama)}</option>`).join('')}</select>`)).join('') : ''}
+  ${plan.ubah.length ? `<details ${plan.ubah.length <= 5 ? 'open' : ''} style="margin-top:10px"><summary style="font-weight:700;font-size:14px;padding:6px 0">Berubah (${plan.ubah.length}) — ketuk untuk lihat rincian</summary>` + plan.ubah.map(({m,ch}) => item(`<b>${esc(m.nama)}</b><br><span class="muted">${fmtCh(m,ch)}</span>${(ch.hpp ?? m.hpp) >= (ch.harga ?? m.harga) ? '<br><span class="neg">⚠️ HPP ≥ harga jual</span>' : ''}`)).join('') + '</details>' : ''}
   <label class="cb"><input type="checkbox" id="imp-harga" checked><span>Perbarui juga harga jual dari file (hapus centang = hanya HPP)</span></label>
-  ${plan.lewat.length ? '<h3 style="margin-top:10px">Dilewati</h3>' + plan.lewat.map(x => `<div class="muted">• ${esc(x)}</div>`).join('') : ''}
   ${sesiAktif() && total ? '<div class="warnbox" style="margin-top:10px">Ada sesi aktif. Perubahan hanya berlaku untuk transaksi berikutnya — transaksi yang sudah tercatat tetap memakai harga & HPP lama.</div>' : ''}
   <div class="row" style="margin-top:12px"><button class="btn sec" data-act="close">Batal</button><button class="btn" data-act="applyimport" ${total ? '' : 'disabled'}>Terapkan ${total} perubahan</button></div>`);
 }
@@ -469,7 +469,7 @@ function payModal(metode){
     openModal(`<h2>Bayar tunai</h2>
     <div class="line tot" style="border:0;font-size:20px"><span>Total</span><span>${rp(total)}</span></div>
     <label>Uang diterima</label><input id="py-uang" inputmode="numeric">
-    <div class="chips">${sug.map((v,i) => `<button class="chip" data-act="quick" data-v="${v}">${i===0?'Uang pas':rp(v)}</button>`).join('')}</div>
+    <div class="chips">${sug.map((v,i) => `<button class="chip" data-act="cashquick" data-v="${v}">${i===0?'Uang pas':rp(v)}</button>`).join('')}</div>
     <div class="line" style="font-size:18px"><span>Kembalian</span><b id="py-kembali">-</b></div>
     <div class="row" style="margin-top:12px"><button class="btn sec" data-act="close">Batal</button>
     <button class="btn ok" id="py-ok" data-act="simpan" data-m="tunai" disabled>Simpan</button></div>`, true);
@@ -654,7 +654,7 @@ function vSet(){
   <label>Pesan penutup struk</label><input id="st-pen" value="${esc(S.settings.penutup)}">
   <button class="btn" style="width:100%;margin-top:10px" data-act="savesett">Simpan</button></div>
   <div class="card"><div class="row"><h3 style="margin:0">Menu (${S.menu.length})</h3>
-  <button class="btn sec sm" style="flex:0;white-space:nowrap" data-act="quick">Edit cepat</button><button class="btn sm" style="flex:0;white-space:nowrap" data-act="editmenu" data-id="">+ Menu</button></div>
+  <button class="btn sec sm" style="flex:0;white-space:nowrap" data-act="quickedit">Edit cepat</button><button class="btn sm" style="flex:0;white-space:nowrap" data-act="editmenu" data-id="">+ Menu</button></div>
   ${S.menu.map(m => `<div class="line" style="border-bottom:1px solid var(--line);padding:9px 0"><span style="flex:1">${esc(m.nama)}${m.aktif?'':' <span class="badge b-batal">nonaktif</span>'}<br>
   <span class="muted">${esc(m.kat)} · Jual ${rp(m.harga)} · HPP ${rp(m.hpp)} · Margin ${m.harga?Math.round((m.harga-m.hpp)/m.harga*100):0}%</span></span>
   <button class="btn sec sm" style="flex:0" data-act="editmenu" data-id="${m.id}">Ubah</button></div>`).join('')}
@@ -674,14 +674,16 @@ function vSet(){
   <div class="row" style="margin-top:8px"><button class="btn sec" data-act="backup">Ekspor backup</button><button class="btn sec" data-act="restore">Pulihkan</button></div>
   <input type="file" id="restore-file" accept=".json,application/json" class="hidden"></div>
   <div class="card"><h3>Zona bahaya</h3><button class="btn bad" style="width:100%" data-act="reset">Hapus semua data</button></div>
-  <p class="muted" style="text-align:center">AlurKit Kasir v1.3</p>`;
+  <p class="muted" style="text-align:center">AlurKit Kasir v1.4</p>`;
 }
 function menuModal(id){
   const m = id ? menuById(id) : {nama:'', harga:'', hpp:'', kat:'Makanan', aktif:true};
-  const kats = [...new Set(S.menu.map(x => x.kat).filter(Boolean))];
+  // kategori bawaan + yang sudah dipakai, urut A–Z
+  const kats = [...new Set(['Makanan','Minuman','Dessert', ...S.menu.map(x => x.kat).filter(Boolean), m.kat].filter(Boolean))].sort((a,b) => a.localeCompare(b,'id'));
   openModal(`<h2>${id?'Ubah':'Tambah'} menu</h2>
   <label>Nama menu</label><input id="mn-nama" value="${esc(m.nama)}">
-  <label>Kategori</label><input id="mn-kat" list="mn-kats" value="${esc(m.kat)}"><datalist id="mn-kats">${kats.map(k => `<option value="${esc(k)}">`).join('')}</datalist>
+  <label>Kategori</label><select id="mn-katsel">${kats.map(k => `<option value="${esc(k)}" ${k===m.kat?'selected':''}>${esc(k)}</option>`).join('')}<option value="__new">＋ Kategori baru…</option></select>
+  <input id="mn-kat" class="hidden" placeholder="Nama kategori baru, mis. Snack" style="margin-top:6px">
   <div class="row"><div><label>Harga jual</label><input id="mn-harga" inputmode="numeric" value="${m.harga}"></div>
   <div><label>HPP per porsi</label><input id="mn-hpp" inputmode="numeric" value="${m.hpp}"></div></div>
   <label class="cb"><input type="checkbox" id="mn-aktif" ${m.aktif?'checked':''}><span>Tampil di layar kasir</span></label>
@@ -691,7 +693,7 @@ function menuModal(id){
 
 /* --- Ekspor --- */
 function csv(rows){
-  return '﻿' + rows.map(r => r.map(v => { v = String(v ?? ''); return /[;"\n]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; }).join(';')).join('\r\n');
+  return rows.map(r => r.map(v => { v = String(v ?? ''); return /[;"\n]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; }).join(';')).join('\r\n');
 }
 function dl(name, content, type){
   const blob = new Blob([content], {type});
@@ -734,7 +736,7 @@ document.addEventListener('click', e => {
   if(!el){ if(e.target.id === 'modal') closeModal(); return; }
   const a = el.dataset.act, id = el.dataset.id, s = sesiAktif();
   // aksi yang membuka HPP/laba/data mentah: wajib mode pemilik bila PIN aktif
-  const OWNER_ONLY = ['importlocal','editmenu','savemenu','delmenu','quick','quicksave','import','template','applyimport','backup','restore','reset','savesett','csvtrx','pinset','pindel'];
+  const OWNER_ONLY = ['importlocal','editmenu','savemenu','delmenu','quickedit','quicksave','import','template','applyimport','backup','restore','reset','savesett','csvtrx','pinset','pindel'];
   if(OWNER_ONLY.includes(a) && !canCost()){ toast('Butuh Mode Pemilik (⚙️)'); return; }
   switch(a){
     case 'tab':
@@ -769,7 +771,7 @@ document.addEventListener('click', e => {
       break;
     }
     case 'pindel': ask('Hapus PIN? HPP dan laba akan terlihat oleh siapa pun yang memegang HP.', 'Hapus PIN', () => { delete S.settings.pinHash; delete S.settings.pinSalt; save(); render(); toast('PIN dihapus'); }, true); break;
-    case 'quick': quickModal(); break;
+    case 'quickedit': quickModal(); break;
     case 'quicksave': {
       let n = 0, bad = 0;
       for(const m of S.menu){
@@ -835,7 +837,7 @@ document.addEventListener('click', e => {
     case 'dec': cart[id] = (cart[id]||0) - 1; if(cart[id] <= 0) delete cart[id]; render(); break;
     case 'clear': cart = {}; cartNote = ''; render(); break;
     case 'pay': payModal(el.dataset.m); break;
-    case 'quick': $('#py-uang').value = el.dataset.v; updKembali(); break;
+    case 'cashquick': $('#py-uang').value = el.dataset.v; updKembali(); break;
     case 'simpan': simpanOrder(el.dataset.m); break;
     case 'wa': { const o = S.orders.find(x => x.id === id); const w = $('#wa-no'); if(o) kirimWA(o, w ? w.value : ''); break; }
     case 'pf': pf = el.dataset.v; render(); break;
@@ -890,7 +892,7 @@ document.addEventListener('click', e => {
     case 'savemenu': {
       const nama = $('#mn-nama').value.trim(), harga = num($('#mn-harga').value), hpp = num($('#mn-hpp').value);
       if(!nama || harga <= 0){ toast('Nama dan harga wajib diisi'); break; }
-      const data = {nama, harga, hpp, kat:$('#mn-kat').value.trim() || 'Lainnya', aktif:$('#mn-aktif').checked};
+      const data = {nama, harga, hpp, kat:($('#mn-katsel').value === '__new' ? $('#mn-kat').value.trim() : $('#mn-katsel').value) || 'Lainnya', aktif:$('#mn-aktif').checked};
       if(id){ const m = menuById(id), old = {harga:m.harga, hpp:m.hpp}; Object.assign(m, data); logChange(m, old, 'manual'); }
       else { const m = Object.assign({id:uid()}, data); S.menu.push(m); logChange(m, null, 'manual'); }
       save(); closeModal(); toast(hpp >= harga ? '⚠️ HPP ≥ harga jual — cek lagi' : 'Menu disimpan'); render(); break;
@@ -912,6 +914,7 @@ document.addEventListener('change', e => {
   const t = e.target;
   if(t.id === 'py-cek') $('#py-ok').disabled = !t.checked;
   else if(t.id === 'by-kat') updKatInfo();
+  else if(t.id === 'mn-katsel'){ const i = $('#mn-kat'); i.classList.toggle('hidden', t.value !== '__new'); if(t.value === '__new') i.focus(); }
   else if(t.id === 'rk-sesi'){ rekapSid = t.value; render(); }
   else if(t.id === 'rk-jenis'){ const x = S.sesi.find(y => y.id === rekapSid); if(x){ x.jenis = t.value; save(); toast('Jenis sesi diubah'); render(); } }
   else if(t.id === 'bs-jenis'){ // ganti nama default selama belum diketik manual

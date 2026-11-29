@@ -2,7 +2,7 @@
    Strategi: tampilkan dari cache (cepat & offline), sambil ambil versi terbaru di belakang.
    Versi baru terlihat saat aplikasi dibuka berikutnya.
    PENTING: naikkan nomor CACHE setiap kali merilis perubahan. */
-const CACHE = 'alurkit-v1';
+const CACHE = 'alurkit-v2';
 const FILES = [
   './', './index.html', './pwa.js',
   './kasir/', './kasir/index.html', './kasir/manifest.webmanifest',

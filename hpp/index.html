@@ -146,6 +146,7 @@ function save() {
    Harga jual (marketplace memotong fee dari harga jual):
      harga x (1 - fee) - HPP = margin x harga  →  harga = HPP / (1 - fee - margin)
    Impas = margin 0. Margin dihitung terhadap harga jual (bukan markup terhadap HPP). */
+const byName = (a, b) => String(a.nama).localeCompare(String(b.nama), 'id', { sensitivity: 'base' });
 const unitPrice = b => (num(b.qty) > 0 ? num(b.harga) / num(b.qty) : 0);
 function calc(m) {
   let bahan = 0, kemasan = 0;
@@ -217,7 +218,7 @@ function vMenu() {
 
 let q = '';
 function vBahan() {
-  const list = S.bahan.filter(b => b.nama.toLowerCase().includes(q.toLowerCase()));
+  const list = S.bahan.filter(b => b.nama.toLowerCase().includes(q.toLowerCase())).sort(byName);
   const used = id => S.menu.filter(m => m.items.some(i => i.bahanId === id)).length;
   return `<button class="btn block" data-act="new-bahan">+ Bahan / kemasan baru</button>
   <input class="search" id="q" placeholder="Cari bahan…" value="${esc(q)}">
@@ -274,8 +275,10 @@ function renderItems() {
   if (!S.bahan.length) { el.innerHTML = '<p class="mute">Belum ada bahan. Tambahkan dulu di tab Bahan.</p>'; return; }
   el.innerHTML = cur.items.length ? cur.items.map((it, i) => {
     const b = S.bahan.find(x => x.id === it.bahanId);
-    return `<div class="item"><select data-i="${i}" data-k="bahanId">${S.bahan.map(x =>
-      `<option value="${x.id}" ${x.id === it.bahanId ? 'selected' : ''}>${esc(x.nama)}${x.kat === 'kemasan' ? ' 📦' : ''}</option>`).join('')}</select>
+    // Pilihan dikelompokkan (Bahan baku / Kemasan) dan diurutkan A–Z; baris baru mulai dari "Pilih bahan…"
+    const opt = x => `<option value="${x.id}" ${x.id === it.bahanId ? 'selected' : ''}>${esc(x.nama)}</option>`;
+    const grp = (kat, label) => { const xs = S.bahan.filter(x => (x.kat === 'kemasan') === (kat === 'kemasan')).sort(byName); return xs.length ? `<optgroup label="${label}">${xs.map(opt).join('')}</optgroup>` : ''; };
+    return `<div class="item"><select data-i="${i}" data-k="bahanId"><option value="" ${it.bahanId ? '' : 'selected'} disabled>— Pilih bahan / kemasan —</option>${grp('bahan','Bahan baku')}${grp('kemasan','Kemasan 📦')}</select>
       <div class="qty"><input type="number" inputmode="decimal" data-i="${i}" data-k="qty" value="${it.qty}"><span>${esc(b ? b.sat : '')}</span></div>
       <button class="x" data-act="rm-item" data-i="${i}">×</button>
       <span class="cost" id="cost${i}">${rp(b ? unitPrice(b) * num(it.qty) : 0)}</span></div>`;
@@ -336,8 +339,8 @@ function exportCSV() {
     S.set.ch.forEach(ch => r.push(priceFor(c.hpp, ch.fee, 0) ?? '', priceFor(c.hpp, ch.fee, S.set.mA) ?? '', priceFor(c.hpp, ch.fee, S.set.mO) ?? ''));
     lines.push(r);
   });
-  // Pemisah titik-koma + BOM agar Excel berlocale Indonesia membuka kolom dengan benar
-  const csv = '﻿' + lines.map(r => r.map(v => `"${String(v).replace(/"/g, '""')}"`).join(';')).join('\r\n');
+  // Pemisah titik-koma (Excel locale Indonesia). Tanpa BOM: Google Sheets di HP menampilkannya sebagai 'ï»¿'.
+  const csv = lines.map(r => r.map(v => `"${String(v).replace(/"/g, '""')}"`).join(';')).join('\r\n');
   download(csv, 'hpp-menu.csv', 'text/csv;charset=utf-8');
 }
 
@@ -356,10 +359,11 @@ document.addEventListener('click', e => {
     case 'close': return closeSheet();
     case 'add-item':
       if (!S.bahan.length) return toast('Tambahkan bahan dulu di tab Bahan');
-      cur.items.push({ bahanId: S.bahan[0].id, qty: 0 }); renderItems(); return renderResult();
+      cur.items.push({ bahanId: '', qty: 0 }); renderItems(); return renderResult();
     case 'rm-item': cur.items.splice(i, 1); renderItems(); return renderResult();
     case 'save-menu': {
       if (!cur.nama.trim()) return toast('Nama menu belum diisi');
+      if (cur.items.some(it => !it.bahanId)) return toast('Ada baris yang bahannya belum dipilih — pilih atau hapus (×)');
       const isNew = cur._new; delete cur._new;
       if (isNew) S.menu.push(cur); else S.menu[S.menu.findIndex(x => x.id === cur.id)] = cur;
       save(); closeSheet(); render(); return toast('Menu disimpan');
