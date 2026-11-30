@@ -1,8 +1,8 @@
-/* AlurKit – skrip bersama untuk semua aplikasi:
+/* Hartom – skrip bersama untuk semua aplikasi:
    1) daftarkan service worker (offline), 2) minta penyimpanan permanen, 3) tombol "Install" */
 (function () {
   var me = document.currentScript;
-  var root = new URL('./', me.src); // folder tempat pwa.js berada = akar AlurKit
+  var root = new URL('./', me.src); // folder tempat pwa.js berada = akar Hartom
 
   if ('serviceWorker' in navigator && location.protocol !== 'file:') {
     window.addEventListener('load', function () {
