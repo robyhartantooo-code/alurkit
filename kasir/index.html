@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
 <meta name="theme-color" content="#c2410c">
-<title>AlurKit Kasir</title>
+<title>Hartom Kasir</title>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="../icons/kasir-192.png">
 <link rel="apple-touch-icon" href="../icons/kasir-192.png">
@@ -674,7 +674,7 @@ function vSet(){
   <div class="row" style="margin-top:8px"><button class="btn sec" data-act="backup">Ekspor backup</button><button class="btn sec" data-act="restore">Pulihkan</button></div>
   <input type="file" id="restore-file" accept=".json,application/json" class="hidden"></div>
   <div class="card"><h3>Zona bahaya</h3><button class="btn bad" style="width:100%" data-act="reset">Hapus semua data</button></div>
-  <p class="muted" style="text-align:center">AlurKit Kasir v1.4</p>`;
+  <p class="muted" style="text-align:center">Hartom Kasir v1.4</p>`;
 }
 function menuModal(id){
   const m = id ? menuById(id) : {nama:'', harga:'', hpp:'', kat:'Makanan', aktif:true};
@@ -716,7 +716,7 @@ function exportBiaya(s){
   for(const b of S.biaya.filter(x => x.sesiId === s.id)) rows.push([jenisOf(s.jenis).s, s.nama, tgl(b.waktu), jam(b.waktu), katOf(b.kat).l, b.ket, b.nominal, b.tunai?'Ya':'Tidak', katOf(b.kat).laba?'Ya':'Tidak']);
   dl('biaya_' + fname(s) + '.csv', csv(rows), 'text/csv;charset=utf-8');
 }
-const backup = () => dl('alurkit-kasir-backup-' + today() + '.json', JSON.stringify(S), 'application/json');
+const backup = () => dl('hartom-kasir-backup-' + today() + '.json', JSON.stringify(S), 'application/json');
 function doRestore(file){
   if(!file) return;
   const fr = new FileReader();

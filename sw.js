@@ -1,13 +1,14 @@
-/* AlurKit service worker
+/* Hartom service worker
    Strategi: tampilkan dari cache (cepat & offline), sambil ambil versi terbaru di belakang.
    Versi baru terlihat saat aplikasi dibuka berikutnya.
    PENTING: naikkan nomor CACHE setiap kali merilis perubahan. */
-const CACHE = 'alurkit-v2';
+// Awalan 'alurkit-' sengaja dipertahankan supaya cache lama tetap terhapus otomatis.
+const CACHE = 'alurkit-v3';
 const FILES = [
   './', './index.html', './pwa.js',
   './kasir/', './kasir/index.html', './kasir/manifest.webmanifest',
   './hpp/', './hpp/index.html', './hpp/manifest.webmanifest',
-  './icons/kasir-192.png', './icons/kasir-512.png', './icons/hpp-192.png', './icons/hpp-512.png'
+  './icons/hartom-192.png', './icons/kasir-192.png', './icons/kasir-512.png', './icons/hpp-192.png', './icons/hpp-512.png'
 ];
 
 self.addEventListener('install', e => {
