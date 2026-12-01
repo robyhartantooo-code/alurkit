@@ -665,6 +665,8 @@ function vSet(){
   <div class="row" style="margin-top:8px"><button class="btn sec" data-act="import">Pilih file</button><button class="btn sec" data-act="template">Unduh template</button></div>
   <input type="file" id="import-file" accept=".json,.csv,.txt,application/json,text/csv" class="hidden">
   <p class="muted" style="margin-top:6px">Tip: unduh template → ubah harga di Excel/Sheets → import lagi. Isi angka rupiah bulat tanpa desimal.</p></div>
+  <div class="card"><h3>Printer struk</h3><p class="muted">Tahap uji: sambungkan printer thermal Bluetooth 58mm dan cetak struk contoh. Cetak dari transaksi menyusul setelah printer lolos uji.</p>
+  <a class="btn sec" style="display:block;text-align:center;text-decoration:none;margin-top:8px" href="../printer/">🖨️ Buka Uji Printer</a></div>
   <div class="card"><h3>PIN pemilik</h3>
   <p class="muted">${pinSet() ? 'PIN aktif. Kasir hanya melihat harga jual. Mode pemilik terkunci otomatis setelah 10 menit tidak dipakai, saat tombol 🔒 ditekan, atau saat halaman dibuka ulang.' : 'Pasang PIN supaya HPP, laba, pengaturan, dan backup tersembunyi dari pegawai kasir.'}</p>
   <div class="row" style="margin-top:8px"><button class="btn ${pinSet()?'sec':''}" data-act="pinset">${pinSet()?'Ubah PIN':'Pasang PIN'}</button>${pinSet()?'<button class="btn sec" data-act="pindel">Hapus PIN</button>':''}</div>
@@ -674,7 +676,7 @@ function vSet(){
   <div class="row" style="margin-top:8px"><button class="btn sec" data-act="backup">Ekspor backup</button><button class="btn sec" data-act="restore">Pulihkan</button></div>
   <input type="file" id="restore-file" accept=".json,application/json" class="hidden"></div>
   <div class="card"><h3>Zona bahaya</h3><button class="btn bad" style="width:100%" data-act="reset">Hapus semua data</button></div>
-  <p class="muted" style="text-align:center">Hartom Kasir v1.4</p>`;
+  <p class="muted" style="text-align:center">Hartom Kasir v1.5</p>`;
 }
 function menuModal(id){
   const m = id ? menuById(id) : {nama:'', harga:'', hpp:'', kat:'Makanan', aktif:true};

@@ -1,0 +1,274 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#0E2A47">
+<title>Uji Printer – Hartom</title>
+<link rel="icon" href="../icons/hartom-192.png">
+<script src="../pwa.js" defer></script>
+<style>
+:root{--ink:#1f2937;--muted:#6b7280;--line:#e5e7eb;--brand:#0E2A47;--ok:#047857;--bad:#b91c1c}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:#f8f7f4;color:var(--ink);line-height:1.5}
+main{max-width:560px;margin:0 auto;padding:20px 16px 40px}
+a.back{color:var(--brand);font-size:14px;text-decoration:none}
+h1{font-size:21px;color:var(--brand);margin:6px 0 2px}
+p.sub{color:var(--muted);font-size:14px;margin-bottom:14px}
+.card{background:#fff;border:1px solid var(--line);border-radius:16px;padding:14px;margin-bottom:12px}
+h2{font-size:15px;margin-bottom:6px}
+.btn{display:block;width:100%;border:0;border-radius:12px;padding:13px;font-size:16px;font-weight:600;background:var(--brand);color:#fff;margin-top:8px;cursor:pointer}
+.btn.sec{background:#eef2f7;color:var(--brand)}
+.btn:disabled{opacity:.45}
+.status{display:flex;gap:8px;align-items:center;font-size:15px}
+.dot{width:12px;height:12px;border-radius:50%;background:#d1d5db;flex:0 0 12px}
+.dot.on{background:#10b981}.dot.busy{background:#f59e0b}
+.muted{color:var(--muted);font-size:13px}
+.warn{background:#fff7ed;border:1px solid #fed7aa;color:#9a3412;border-radius:12px;padding:10px 12px;font-size:14px;margin-bottom:12px}
+ol{padding-left:20px;font-size:14px}li{margin:3px 0}
+select{width:100%;padding:10px;border:1px solid var(--line);border-radius:10px;font-size:15px;background:#fff;margin-top:4px}
+label{font-size:13px;color:var(--muted);display:block;margin-top:8px}
+pre{background:#0f172a;color:#e2e8f0;border-radius:10px;padding:10px;font-size:12px;white-space:pre-wrap;word-break:break-all;max-height:220px;overflow:auto;margin-top:8px}
+.row{display:flex;gap:8px}.row .btn{flex:1}
+</style>
+</head>
+<body>
+<main>
+  <a class="back" href="../">← Hartom</a>
+  <h1>🖨️ Uji Printer Struk</h1>
+  <p class="sub">Untuk printer thermal Bluetooth 58mm (contoh: Iware C-5813). Halaman ini hanya untuk uji sambung & cetak — belum mengubah data kasir.</p>
+
+  <div id="unsupported" class="warn" hidden></div>
+
+  <div class="card">
+    <div class="status"><span class="dot" id="dot"></span><b id="st">Belum tersambung</b></div>
+    <p class="muted" id="st-sub">Nyalakan printer dan Bluetooth HP dulu.</p>
+    <button class="btn" id="b-connect">Sambungkan printer</button>
+    <button class="btn sec" id="b-disconnect" hidden>Putuskan</button>
+  </div>
+
+  <div class="card">
+    <h2>Uji cetak</h2>
+    <button class="btn" id="b-text" disabled>1. Cetak struk contoh (teks)</button>
+    <button class="btn" id="b-img" disabled>2. Cetak logo (gambar)</button>
+    <button class="btn sec" id="b-ruler" disabled>Cek lebar kertas (32 karakter)</button>
+    <label for="chunk">Ukuran paket kirim — turunkan kalau hasil cetak terpotong/acak</label>
+    <select id="chunk">
+      <option value="180">Besar (180 byte) – cepat</option>
+      <option value="100" selected>Sedang (100 byte) – disarankan</option>
+      <option value="20">Kecil (20 byte) – paling aman, lambat</option>
+    </select>
+  </div>
+
+  <div class="card">
+    <h2>Cadangan: lewat aplikasi RawBT</h2>
+    <p class="muted">Kalau tombol "Sambungkan" gagal, pasang aplikasi <b>RawBT</b> dari Play Store, pasangkan printer di RawBT, lalu tekan tombol ini.</p>
+    <button class="btn sec" id="b-rawbt">Cetak struk contoh via RawBT</button>
+  </div>
+
+  <div class="card">
+    <h2>Langkah uji saat printer datang</h2>
+    <ol>
+      <li>Rekam video unboxing tanpa putus (bukti klaim retur).</li>
+      <li>Isi daya printer, nyalakan. Bluetooth HP aktif. <b>Tidak perlu</b> pairing di pengaturan HP.</li>
+      <li>Buka halaman ini di <b>Chrome Android</b> → <b>Sambungkan printer</b> → pilih nama printer (biasanya diawali "RPP", "MPT", "BlueTooth Printer", atau "C-58").</li>
+      <li>Tekan uji 1, 2, dan cek lebar. Foto hasil cetaknya.</li>
+      <li>Kalau gagal: ganti ukuran paket ke "Kecil" lalu ulangi. Masih gagal → coba RawBT. Kirim foto + isi kotak "Info teknis" di bawah.</li>
+    </ol>
+  </div>
+
+  <div class="card">
+    <h2>Info teknis</h2>
+    <p class="muted">Salin isi kotak ini kalau perlu dicek.</p>
+    <pre id="log">—</pre>
+    <button class="btn sec" id="b-copy">Salin info teknis</button>
+  </div>
+</main>
+
+<script>
+/* ===== Konfigurasi ===== */
+// Layanan BLE yang umum dipakai printer thermal murah (Iware/RPP/Xprinter/Goojprt dll.).
+// Web Bluetooth hanya mengizinkan layanan yang didaftarkan di sini.
+const SERVICES = [
+  0x18f0, 0xff00, 0xffe0, 0xfee7, 0xae30, 0xae3a, 0xff12,
+  'e7810a71-73ae-499d-8c15-faa9aef0c3f2',
+  '49535343-fe7d-4ae5-8fa9-9fafd205e455',
+  '0000ff00-0000-1000-8000-00805f9b34fb'
+];
+const SAVE_KEY = 'hartom_printer_v1';     // kunci baru, tidak menyentuh data kasir/HPP
+const WIDTH_DOTS = 384;                   // 58mm = 384 titik
+const COLS = 32;                          // 32 karakter per baris (font standar)
+
+const $ = s => document.querySelector(s);
+let device = null, chr = null;
+const logLines = [];
+function log(msg){ logLines.push(new Date().toLocaleTimeString('id-ID') + '  ' + msg); $('#log').textContent = logLines.slice(-40).join('\n'); }
+function setStatus(state, title, sub){
+  $('#dot').className = 'dot' + (state ? ' ' + state : '');
+  $('#st').textContent = title; $('#st-sub').textContent = sub || '';
+  const on = state === 'on';
+  ['#b-text','#b-img','#b-ruler'].forEach(s => $(s).disabled = !on);
+  $('#b-disconnect').hidden = !on; $('#b-connect').hidden = on;
+}
+function loadCfg(){ try { return JSON.parse(localStorage.getItem(SAVE_KEY)) || {}; } catch(e){ return {}; } }
+function saveCfg(c){ try { localStorage.setItem(SAVE_KEY, JSON.stringify(c)); } catch(e){} }
+
+/* ===== Cek dukungan browser ===== */
+(function checkSupport(){
+  const ua = navigator.userAgent;
+  const ios = /iPhone|iPad|iPod/.test(ua);
+  if(!navigator.bluetooth){
+    const w = $('#unsupported'); w.hidden = false;
+    w.innerHTML = ios
+      ? '<b>iPhone/iPad:</b> Safari belum mendukung Bluetooth dari web. Untuk sekarang pakai HP Android. (Alternatif yang belum diuji: browser <b>Bluefy</b> di App Store.)'
+      : '<b>Browser ini belum mendukung Bluetooth dari web.</b> Buka halaman ini di <b>Google Chrome</b> (Android) atau Edge/Chrome di laptop.';
+    $('#b-connect').disabled = true;
+    log('navigator.bluetooth tidak tersedia. UA: ' + ua);
+  } else log('Web Bluetooth tersedia.');
+  const cfg = loadCfg();
+  if(cfg.name) log('Terakhir berhasil: ' + cfg.name + ' | service ' + cfg.service + ' | char ' + cfg.char);
+  if(cfg.chunk) $('#chunk').value = String(cfg.chunk);
+})();
+
+/* ===== Sambung ===== */
+$('#b-connect').onclick = async () => {
+  try {
+    setStatus('busy', 'Mencari printer…', 'Pilih nama printer di jendela yang muncul.');
+    device = await navigator.bluetooth.requestDevice({ acceptAllDevices: true, optionalServices: SERVICES });
+    log('Dipilih: ' + (device.name || '(tanpa nama)') + ' id=' + device.id);
+    device.addEventListener('gattserverdisconnected', () => { chr = null; setStatus('', 'Terputus', 'Tekan "Sambungkan printer" lagi.'); log('Koneksi terputus.'); });
+    setStatus('busy', 'Menyambung ke ' + (device.name || 'printer') + '…');
+    const server = await device.gatt.connect();
+    const services = await server.getPrimaryServices();
+    log('Layanan ditemukan: ' + (services.map(s => s.uuid).join(', ') || '-'));
+    // Cari karakteristik pertama yang bisa ditulisi
+    for(const s of services){
+      let chars = [];
+      try { chars = await s.getCharacteristics(); } catch(e){ continue; }
+      for(const c of chars){
+        const p = c.properties;
+        log('  ' + s.uuid.slice(4,8) + ' / ' + c.uuid + ' [' + ['write','writeWithoutResponse','notify','read'].filter(k => p[k]).join(',') + ']');
+        if(!chr && (p.writeWithoutResponse || p.write)) chr = c;
+      }
+    }
+    if(!chr) throw new Error('Tidak ada saluran tulis. Kemungkinan printer ini bukan BLE (Bluetooth klasik) — pakai RawBT.');
+    saveCfg({ ...loadCfg(), name: device.name || '', service: chr.service.uuid, char: chr.uuid, chunk: +$('#chunk').value });
+    setStatus('on', 'Tersambung: ' + (device.name || 'printer'), 'Siap uji cetak.');
+    log('Pakai saluran: ' + chr.uuid);
+  } catch(e){
+    const m = e && e.name === 'NotFoundError' ? 'Dibatalkan / printer tidak dipilih.' : (e.message || String(e));
+    setStatus('', 'Gagal menyambung', m); log('ERROR: ' + (e.name || '') + ' ' + m);
+    try { device && device.gatt.connected && device.gatt.disconnect(); } catch(_){}
+  }
+};
+$('#b-disconnect').onclick = () => { try { device.gatt.disconnect(); } catch(e){} };
+$('#chunk').onchange = () => saveCfg({ ...loadCfg(), chunk: +$('#chunk').value });
+
+/* ===== Kirim data, dipotong per paket ===== */
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+async function send(bytes, label){
+  if(!chr){ alert('Printer belum tersambung'); return; }
+  const size = +$('#chunk').value, noResp = chr.properties.writeWithoutResponse;
+  const btns = ['#b-text','#b-img','#b-ruler'].map(s => $(s)); btns.forEach(b => b.disabled = true);
+  setStatus('on', 'Mencetak ' + label + '…', bytes.length + ' byte');
+  const t0 = performance.now();
+  try {
+    for(let i = 0; i < bytes.length; i += size){
+      const part = bytes.slice(i, i + size);
+      if(noResp && chr.writeValueWithoutResponse){ await chr.writeValueWithoutResponse(part); await sleep(size >= 100 ? 25 : 8); }
+      else await (chr.writeValueWithResponse ? chr.writeValueWithResponse(part) : chr.writeValue(part));
+    }
+    log('Terkirim ' + label + ': ' + bytes.length + ' byte, paket ' + size + ', ' + Math.round(performance.now() - t0) + ' ms');
+    setStatus('on', 'Tersambung: ' + (device.name || 'printer'), 'Selesai: ' + label + '. Cek hasil cetak.');
+  } catch(e){
+    log('ERROR kirim: ' + (e.message || e)); setStatus('on', 'Gagal mengirim', 'Coba ukuran paket "Kecil".');
+  } finally { btns.forEach(b => b.disabled = !chr); }
+}
+
+/* ===== Penyusun perintah ESC/POS ===== */
+function Esc(){
+  const b = [];
+  const ascii = s => s.normalize('NFKD').replace(/[̀-ͯ]/g, '').replace(/[–—]/g, '-').replace(/[^\x20-\x7e\n]/g, '?');
+  const api = {
+    raw: (...x) => { b.push(...x); return api; },
+    init: () => api.raw(0x1b, 0x40),
+    align: n => api.raw(0x1b, 0x61, n),               // 0 kiri, 1 tengah, 2 kanan
+    bold: on => api.raw(0x1b, 0x45, on ? 1 : 0),
+    size: (w, h) => api.raw(0x1d, 0x21, ((w - 1) << 4) | (h - 1)),
+    text: s => { for(const ch of ascii(s)) b.push(ch.charCodeAt(0)); return api; },
+    line: s => api.text((s || '') + '\n'),
+    lr: (l, r) => { l = ascii(l); r = ascii(r); const sp = Math.max(1, COLS - l.length - r.length); return api.line(l.slice(0, COLS - r.length - 1) + ' '.repeat(sp) + r); },
+    hr: (c = '-') => api.line(c.repeat(COLS)),
+    feed: n => api.raw(0x1b, 0x64, n),
+    bytes: () => new Uint8Array(b)
+  };
+  return api;
+}
+const rp = n => 'Rp' + Math.round(n).toLocaleString('id-ID');
+function storeName(){
+  try { const s = JSON.parse(localStorage.getItem('alurkit_kasir_v1')); return (s && s.settings && s.settings.nama) || 'HARTOM'; } catch(e){ return 'HARTOM'; }
+}
+function sampleReceipt(){
+  const items = [['Pad Thai Ayam', 2, 25000], ['Thai Tea', 2, 12000], ['Mango Sticky Rice', 1, 20000]];
+  const total = items.reduce((a, [, q, h]) => a + q * h, 0);
+  const now = new Date();
+  const e = Esc().init().align(1).bold(true).size(2, 2).line(storeName().slice(0, 16)).size(1, 1).bold(false)
+    .line('STRUK UJI COBA').line(now.toLocaleDateString('id-ID') + ' ' + now.toLocaleTimeString('id-ID', {hour:'2-digit', minute:'2-digit'}))
+    .align(0).hr().bold(true).size(1, 2).line('No. Antrean: 7').size(1, 1).bold(false).hr();
+  items.forEach(([n, q, h]) => e.line(n).lr('  ' + q + ' x ' + rp(h), rp(q * h)));
+  e.hr().bold(true).lr('TOTAL', rp(total)).bold(false).lr('Tunai', rp(100000)).lr('Kembali', rp(100000 - total)).hr()
+    .align(1).line('Terima kasih!').line('Dicetak dengan Hartom').feed(4);
+  return e.bytes();
+}
+
+/* ===== Gambar -> raster GS v 0 ===== */
+function loadImg(src){ return new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = no; i.src = src; }); }
+async function logoBytes(){
+  const W = WIDTH_DOTS, H = 200, cv = document.createElement('canvas'); cv.width = W; cv.height = H;
+  const g = cv.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, W, H);
+  try { const img = await loadImg('../icons/hartom-192.png'); g.drawImage(img, (W - 110) / 2, 4, 110, 110); } catch(e){ log('Logo tidak termuat, cetak teks saja.'); }
+  g.fillStyle = '#000'; g.textAlign = 'center'; g.font = 'bold 44px system-ui, sans-serif'; g.fillText('HARTOM', W / 2, 160);
+  g.font = '20px system-ui, sans-serif'; g.fillText('uji cetak gambar', W / 2, 190);
+  const px = g.getImageData(0, 0, W, H).data, wb = W / 8, BAND = 48, out = [0x1b, 0x40, 0x1b, 0x61, 0x01];
+  // Kirim per pita 48 baris supaya buffer printer murah tidak penuh
+  for(let y0 = 0; y0 < H; y0 += BAND){
+    const h = Math.min(BAND, H - y0);
+    out.push(0x1d, 0x76, 0x30, 0x00, wb & 255, wb >> 8, h & 255, h >> 8);
+    for(let y = y0; y < y0 + h; y++) for(let xb = 0; xb < wb; xb++){
+      let v = 0;
+      for(let bit = 0; bit < 8; bit++){
+        const i = (y * W + xb * 8 + bit) * 4, lum = 0.299 * px[i] + 0.587 * px[i + 1] + 0.114 * px[i + 2];
+        if(px[i + 3] > 128 && lum < 140) v |= 0x80 >> bit;   // hitam = titik dicetak
+      }
+      out.push(v);
+    }
+  }
+  out.push(0x1b, 0x64, 0x04);
+  return new Uint8Array(out);
+}
+function rulerBytes(){
+  return Esc().init().line('12345678901234567890123456789012').line('|' + ' '.repeat(30) + '|').line('Baris di atas harus pas 1 baris.').feed(3).bytes();
+}
+
+/* ===== Tombol uji ===== */
+$('#b-text').onclick = () => send(sampleReceipt(), 'struk teks');
+$('#b-img').onclick = async () => send(await logoBytes(), 'logo');
+$('#b-ruler').onclick = () => send(rulerBytes(), 'cek lebar');
+
+/* ===== Cadangan RawBT (Android) ===== */
+$('#b-rawbt').onclick = () => {
+  const b = sampleReceipt(); let s = ''; b.forEach(x => s += String.fromCharCode(x));
+  const url = 'intent:base64,' + btoa(s) + '#Intent;scheme=rawbt;package=ru.a402d.rawbtprinter;end;';
+  log('Membuka RawBT (' + b.length + ' byte).');
+  location.href = url;
+};
+$('#b-copy').onclick = () => {
+  const t = $('#log').textContent + '\nUA: ' + navigator.userAgent;
+  (navigator.clipboard ? navigator.clipboard.writeText(t) : Promise.reject()).then(() => alert('Disalin'), () => prompt('Salin manual:', t));
+};
+
+/* Expose untuk pengujian otomatis */
+window.__hartomPrinter = { sampleReceipt, logoBytes, rulerBytes };
+</script>
+</body>
+</html>
