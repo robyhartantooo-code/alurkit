@@ -212,7 +212,7 @@ function sampleReceipt(){
   const items = [['Pad Thai Ayam', 2, 25000], ['Thai Tea', 2, 12000], ['Mango Sticky Rice', 1, 20000]];
   const total = items.reduce((a, [, q, h]) => a + q * h, 0);
   const now = new Date();
-  const e = Esc().init().align(1).bold(true).size(2, 2).line(storeName().slice(0, 16)).size(1, 1).bold(false)
+  const e = Esc().init().align(1).bold(true); const nm = storeName(); if(nm.length <= 16) e.size(2, 2).line(nm); else e.size(1, 2).line(nm.slice(0, 32)); e.size(1, 1).bold(false)
     .line('STRUK UJI COBA').line(now.toLocaleDateString('id-ID') + ' ' + now.toLocaleTimeString('id-ID', {hour:'2-digit', minute:'2-digit'}))
     .align(0).hr().bold(true).size(1, 2).line('No. Antrean: 7').size(1, 1).bold(false).hr();
   items.forEach(([n, q, h]) => e.line(n).lr('  ' + q + ' x ' + rp(h), rp(q * h)));

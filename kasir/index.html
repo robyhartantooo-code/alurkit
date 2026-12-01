@@ -12,6 +12,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Kasir">
 <script src="../pwa.js" defer></script>
+<script src="../printer.js"></script>
 
 <style>
 :root{--bg:#faf7f2;--card:#fff;--ink:#1f2937;--muted:#6b7280;--line:#e7e1d8;--acc:#c2410c;--acc2:#fff3ea;--ok:#15803d;--bad:#b91c1c;--r:12px}
@@ -78,6 +79,7 @@ th{color:var(--muted);font-weight:600}
 <body>
 <header>
   <div class="t"><h1 id="hnama">Kasir</h1><small id="hsub"></small></div>
+  <button class="iconbtn hidden" id="prbtn" data-act="prconnect" aria-label="Printer">🖨️</button>
   <button class="iconbtn hidden" id="lockbtn" data-act="lock" aria-label="Kunci mode pemilik">🔒</button>
   <button class="iconbtn" data-act="tab" data-t="set" aria-label="Pengaturan">⚙️</button>
 </header>
@@ -408,7 +410,8 @@ function render(){
   $('#nav').innerHTML = tabs.map(([k,i,l]) => `<button class="${tab===k?'on':''}" data-act="tab" data-t="${k}"><b>${i}</b>${l}${k==='pesanan'&&aktifCount?`<span class="nb">${aktifCount}</span>`:''}</button>`).join('');
   const V = {kasir:vKasir, pesanan:vPesanan, stok:vStok, biaya:vBiaya, rekap:vRekap, set:vSet};
   $('#app').innerHTML = V[tab]();
-  renderCart();
+  renderCart(); prUpdBtn();
+  if(tab === 'set' && PR && prSet().logo){ const c = $('#logo-prev'); if(c) PR.drawLogo(c, prSet().logo); }
   if(tab === 'biaya') updKatInfo();
   if(tab === 'rekap') updSelisih();
 }
@@ -502,14 +505,67 @@ function simpanOrder(metode){
   S.orders.push(o); save();
   cart = {}; cartNote = '';
   render(); suksesModal(o);
+  if(prSet().auto) cetak(o); // cetak otomatis (hanya kalau printer sudah tersambung)
 }
 function suksesModal(o){
   openModal(`<p class="muted" style="text-align:center">Nomor antrean</p><div class="big">${o.no}</div>
   <p style="text-align:center;margin:8px 0 12px">${rp(o.total)} · ${o.metode==='tunai'?'Tunai':'QRIS'}</p>
   ${o.metode==='tunai'?`<div class="card" style="text-align:center;background:var(--acc2)">Kembalian<br><b style="font-size:28px">${rp(o.kembali)}</b></div>`:''}
   <label>No. WhatsApp pembeli (opsional, untuk struk)</label><input id="wa-no" inputmode="tel" placeholder="08xxxxxxxxxx">
-  <div class="row" style="margin-top:12px"><button class="btn sec" data-act="wa" data-id="${o.id}">Kirim struk WA</button><button class="btn" data-act="close">Selesai</button></div>`);
+  <div class="row" style="margin-top:12px"><button class="btn sec" data-act="wa" data-id="${o.id}">Kirim struk WA</button><button class="btn" data-act="close">Selesai</button></div>
+  ${prAvail() ? `<button class="btn sec" style="width:100%;margin-top:8px" data-act="print" data-id="${o.id}">🖨️ ${prSet().auto && PR.connected() ? 'Cetak ulang' : 'Cetak struk'}</button>` : ''}`);
 }
+
+/* ===== Printer struk Bluetooth (modul ../printer.js) ===== */
+const PR = window.HartomPrinter || null;
+const prSet = () => S.settings.printer || (S.settings.printer = {auto:true, dapur:false, chunk:100});
+const isAndroid = /Android/i.test(navigator.userAgent);
+const prAvail = () => !!PR && (PR.supported() || isAndroid); // Android tanpa Web Bluetooth -> RawBT
+function prUpdBtn(){
+  const b = $('#prbtn'); if(!b) return;
+  b.classList.toggle('hidden', !PR || !PR.supported());
+  if(PR){ b.style.opacity = PR.connected() ? '1' : '.45'; b.title = PR.connected() ? 'Printer: ' + PR.name() : 'Printer belum tersambung'; }
+}
+async function prConnect(){ // wajib dari ketukan tombol
+  if(!PR || !PR.supported()){ toast('Browser ini tidak mendukung Bluetooth — pakai Chrome di Android'); return false; }
+  try{
+    const info = await PR.connect();
+    Object.assign(prSet(), {nama:info.name, id:info.id, char:info.char}); PR.config(prSet()); save();
+    toast('Printer tersambung: ' + info.name); if(tab === 'set') render(); return true;
+  }catch(e){ if(!e || e.name !== 'NotFoundError') toast('Gagal menyambung: ' + ((e && e.message) || e)); return false; }
+}
+const prStore = () => ({nama:S.settings.nama, penutup:S.settings.penutup, logo:prSet().logo});
+async function cetak(o, opt){ // opt.viaTombol: boleh memunculkan daftar printer; opt.ulang: tandai cetak ulang
+  opt = opt || {}; if(!PR) return;
+  const p = prSet();
+  if(!PR.supported()){ if(opt.viaTombol && isAndroid) PR.rawbt(PR.receipt(o, prStore(), opt)); return; }
+  if(!PR.connected() && !(await PR.ensure(p))){
+    if(!opt.viaTombol){ toast('Struk belum tercetak — printer belum tersambung (ketuk 🖨️)'); return; }
+    if(!(await prConnect())) return;
+  }
+  try{
+    await PR.send(PR.receipt(o, prStore(), opt));
+    if(p.dapur && !opt.ulang) await PR.send(PR.kitchen(o));
+    o.dicetak = (o.dicetak || 0) + 1; save();
+  }catch(e){ toast('Gagal cetak: ' + ((e && e.message) || e)); }
+}
+function prCard(){
+  const p = prSet(), ok = PR && PR.supported(), on = ok && PR.connected();
+  return `<div class="card"><h3>Printer struk</h3>
+  ${ok ? '' : `<div class="warnbox">Browser ini tidak mendukung Bluetooth dari web. Pakai <b>Chrome di Android</b>.${isAndroid ? ' Sementara, tombol cetak akan membuka aplikasi RawBT.' : ''}</div>`}
+  <p class="muted">Status: <b>${on ? 'Tersambung · ' + esc(PR.name()) : 'Belum tersambung'}</b>${p.nama && !on ? ' · terakhir: ' + esc(p.nama) : ''}</p>
+  ${ok ? `<div class="row" style="margin-top:8px"><button class="btn" data-act="prtest">${on ? 'Uji cetak' : 'Sambungkan & uji'}</button>${on ? '<button class="btn sec" data-act="prdisc">Putuskan</button>' : ''}</div>` : ''}
+  <label class="cb"><input type="checkbox" id="pr-auto" ${p.auto ? 'checked' : ''}><span>Cetak otomatis setiap transaksi disimpan</span></label>
+  <label class="cb"><input type="checkbox" id="pr-dapur" ${p.dapur ? 'checked' : ''}><span>Cetak juga tiket dapur (nomor + menu, tanpa harga)</span></label>
+  <label>Ukuran paket kirim (turunkan kalau cetakan terpotong)</label><select id="pr-chunk">${[[180,'Besar – cepat'],[100,'Sedang – disarankan'],[20,'Kecil – paling aman']].map(([v,l]) => `<option value="${v}" ${+p.chunk===v?'selected':''}>${l}</option>`).join('')}</select>
+  <h3 style="margin-top:14px">Logo di struk (opsional)</h3>
+  <p class="muted">Logo usaha (PNG/JPG). Paling tajam kalau hitam-putih dengan latar putih — warna & gradasi akan jadi hitam/putih.</p>
+  ${p.logo ? '<canvas id="logo-prev" style="max-width:60%;display:block;margin:8px auto 0;border:1px dashed var(--line)"></canvas>' : ''}
+  <div class="row" style="margin-top:8px"><button class="btn sec" data-act="prlogo">${p.logo ? 'Ganti logo' : 'Pilih logo'}</button>${p.logo ? '<button class="btn sec" data-act="prlogodel">Hapus logo</button>' : ''}</div>
+  <input type="file" id="logo-file" accept="image/*" class="hidden">
+  <p class="muted" style="margin-top:8px">Setelah aplikasi ditutup, printer perlu disambungkan lagi (aturan keamanan browser): ketuk 🖨️ di atas sebelum mulai jualan. Masalah? Buka <a href="../printer/">halaman uji printer</a>.</p></div>`;
+}
+if(PR){ PR.config(prSet()); PR.onChange(prUpdBtn); }
 function struk(o){
   const L = ['*' + (S.settings.nama || 'Kasir') + '*', 'No. Antrean: *' + o.no + '*', tgl(o.waktu) + ' ' + jam(o.waktu), '--------------------'];
   for(const it of o.items) L.push(it.qty + 'x ' + it.nama + ' — ' + rp(it.qty * it.harga));
@@ -548,6 +604,7 @@ function vPesanan(){
       ${o.status==='proses'?`<button class="btn ok sm" data-act="st" data-id="${o.id}" data-s="siap">Siap</button>`:''}
       ${o.status==='siap'?`<button class="btn sm" data-act="st" data-id="${o.id}" data-s="diambil">Sudah diambil</button>`:''}
       <button class="btn sec sm" data-act="wa" data-id="${o.id}">Struk WA</button>
+      ${prAvail()?`<button class="btn sec sm" data-act="print" data-id="${o.id}">🖨️ Cetak</button>`:''}
       ${o.status!=='batal'?`<button class="btn sec sm" data-act="batal" data-id="${o.id}" style="color:var(--bad)">Batalkan</button>`:''}</div></div>`;
   }
   return h;
@@ -665,8 +722,7 @@ function vSet(){
   <div class="row" style="margin-top:8px"><button class="btn sec" data-act="import">Pilih file</button><button class="btn sec" data-act="template">Unduh template</button></div>
   <input type="file" id="import-file" accept=".json,.csv,.txt,application/json,text/csv" class="hidden">
   <p class="muted" style="margin-top:6px">Tip: unduh template → ubah harga di Excel/Sheets → import lagi. Isi angka rupiah bulat tanpa desimal.</p></div>
-  <div class="card"><h3>Printer struk</h3><p class="muted">Tahap uji: sambungkan printer thermal Bluetooth 58mm dan cetak struk contoh. Cetak dari transaksi menyusul setelah printer lolos uji.</p>
-  <a class="btn sec" style="display:block;text-align:center;text-decoration:none;margin-top:8px" href="../printer/">🖨️ Buka Uji Printer</a></div>
+  ${prCard()}
   <div class="card"><h3>PIN pemilik</h3>
   <p class="muted">${pinSet() ? 'PIN aktif. Kasir hanya melihat harga jual. Mode pemilik terkunci otomatis setelah 10 menit tidak dipakai, saat tombol 🔒 ditekan, atau saat halaman dibuka ulang.' : 'Pasang PIN supaya HPP, laba, pengaturan, dan backup tersembunyi dari pegawai kasir.'}</p>
   <div class="row" style="margin-top:8px"><button class="btn ${pinSet()?'sec':''}" data-act="pinset">${pinSet()?'Ubah PIN':'Pasang PIN'}</button>${pinSet()?'<button class="btn sec" data-act="pindel">Hapus PIN</button>':''}</div>
@@ -676,7 +732,7 @@ function vSet(){
   <div class="row" style="margin-top:8px"><button class="btn sec" data-act="backup">Ekspor backup</button><button class="btn sec" data-act="restore">Pulihkan</button></div>
   <input type="file" id="restore-file" accept=".json,application/json" class="hidden"></div>
   <div class="card"><h3>Zona bahaya</h3><button class="btn bad" style="width:100%" data-act="reset">Hapus semua data</button></div>
-  <p class="muted" style="text-align:center">Hartom Kasir v1.5</p>`;
+  <p class="muted" style="text-align:center">Hartom Kasir v1.6</p>`;
 }
 function menuModal(id){
   const m = id ? menuById(id) : {nama:'', harga:'', hpp:'', kat:'Makanan', aktif:true};
@@ -738,13 +794,22 @@ document.addEventListener('click', e => {
   if(!el){ if(e.target.id === 'modal') closeModal(); return; }
   const a = el.dataset.act, id = el.dataset.id, s = sesiAktif();
   // aksi yang membuka HPP/laba/data mentah: wajib mode pemilik bila PIN aktif
-  const OWNER_ONLY = ['importlocal','editmenu','savemenu','delmenu','quickedit','quicksave','import','template','applyimport','backup','restore','reset','savesett','csvtrx','pinset','pindel'];
+  const OWNER_ONLY = ['importlocal','editmenu','savemenu','delmenu','quickedit','quicksave','import','template','applyimport','backup','restore','reset','savesett','csvtrx','pinset','pindel','prlogo','prlogodel'];
   if(OWNER_ONLY.includes(a) && !canCost()){ toast('Butuh Mode Pemilik (⚙️)'); return; }
   switch(a){
     case 'tab':
       if(el.dataset.t === 'set' && !canCost()){ pinModal(() => { tab = 'set'; window.scrollTo(0,0); render(); }); break; }
       tab = el.dataset.t; window.scrollTo(0,0); render(); break;
     case 'lock': lockOwner(); toast('Mode pemilik dikunci'); break;
+    case 'prconnect': if(PR && PR.connected()) toast('Printer tersambung: ' + PR.name()); else prConnect(); break;
+    case 'print': { const o = S.orders.find(x => x.id === id); if(o) cetak(o, {viaTombol:true, ulang:(o.dicetak || 0) > 0}); break; }
+    case 'prtest': (async () => {
+      if(!PR.connected() && !(await PR.ensure(prSet())) && !(await prConnect())) return;
+      try{ await PR.send(PR.test(prStore())); toast('Uji cetak terkirim'); }catch(e){ toast('Gagal cetak: ' + ((e && e.message) || e)); }
+    })(); break;
+    case 'prdisc': PR.disconnect(); setTimeout(render, 300); break;
+    case 'prlogo': $('#logo-file').click(); break;
+    case 'prlogodel': ask('Hapus logo dari struk?', 'Hapus', () => { delete prSet().logo; save(); render(); }); break;
     case 'pinok': {
       const v = $('#pin-in').value;
       hashPin(v, S.settings.pinSalt).then(h => {
@@ -922,6 +987,14 @@ document.addEventListener('change', e => {
   else if(t.id === 'bs-jenis'){ // ganti nama default selama belum diketik manual
     const n = $('#bs-nama'); if(n && n.dataset.auto) n.value = jenisOf(t.value).s + ' ' + today(); }
   else if(t.id === 'restore-file'){ doRestore(t.files[0]); t.value = ''; }
+  else if(t.id === 'pr-auto' || t.id === 'pr-dapur'){ prSet()[t.id === 'pr-auto' ? 'auto' : 'dapur'] = t.checked; save(); toast('Disimpan'); }
+  else if(t.id === 'pr-chunk'){ prSet().chunk = +t.value; PR && PR.config(prSet()); save(); toast('Disimpan'); }
+  else if(t.id === 'logo-file' && t.files[0]){
+    const url = URL.createObjectURL(t.files[0]), img = new Image();
+    img.onload = () => { try{ prSet().logo = PR.logoFromImage(img); save(); render(); toast('Logo disimpan — coba "Uji cetak"'); }catch(e){ toast('Logo gagal diproses'); } URL.revokeObjectURL(url); };
+    img.onerror = () => toast('File gambar tidak bisa dibaca');
+    img.src = url; t.value = '';
+  }
   else if(t.id === 'import-file'){ doImport(t.files[0]); t.value = ''; }
 });
 document.addEventListener('keydown', e => {
