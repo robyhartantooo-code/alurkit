@@ -27,7 +27,7 @@ h2{font-size:18px;margin:0 0 12px}h3{font-size:14px;margin:14px 0 8px;color:var(
 .grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:10px}
 .stat{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px}
 .stat b{display:block;font-size:18px}.stat span{font-size:12px;color:var(--mute)}
-.row{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:10px 0;border-top:1px solid var(--line);cursor:pointer}
+.row{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 0;border-top:1px solid var(--line);cursor:pointer}
 .row:first-of-type{border-top:0}
 .row .t{font-weight:600}.row .s{font-size:12px;color:var(--mute)}
 .tag{font-size:12px;padding:3px 8px;border-radius:99px;font-weight:600;white-space:nowrap}
@@ -72,6 +72,12 @@ nav button.on{color:var(--pri);font-weight:700}
 #toast{position:fixed;left:50%;bottom:90px;transform:translateX(-50%);background:#14171c;color:#fff;padding:10px 14px;border-radius:10px;font-size:13px;opacity:0;transition:opacity .2s;pointer-events:none;z-index:20;max-width:90vw}
 #toast.on{opacity:1}
 .note{font-size:12px;color:var(--mute);line-height:1.5}
+.ico{width:40px;height:40px;border-radius:11px;background:var(--pri2);display:inline-flex;align-items:center;justify-content:center;font-size:21px;flex:0 0 40px}
+.ico.k{background:#fdf1dc}.ico.m{background:#fdf1dc}
+.picks{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:6px;margin-top:6px}
+.picks button{height:40px;border-radius:10px;border:1px solid var(--line);background:#fff;font-size:20px;padding:0;cursor:pointer}
+.picks button.on{border:2px solid var(--gold);background:#fff8ec}
+.picks button.auto{font-size:11px;font-weight:700;color:var(--pri)}
 .brand{font-size:11px;letter-spacing:.08em;color:var(--gold);font-weight:700;display:block}
 header .hb{flex:1;min-width:0}header .add{height:36px;border:0;border-radius:10px;background:var(--gold);color:var(--pri);font:inherit;font-weight:800;padding:0 12px}
 .donut{width:76px;height:76px;border-radius:38px;display:flex;align-items:center;justify-content:center;flex:0 0 76px}
@@ -161,6 +167,32 @@ function save() {
    Harga jual (marketplace memotong fee dari harga jual):
      harga x (1 - fee) - HPP = margin x harga  →  harga = HPP / (1 - fee - margin)
    Impas = margin 0. Margin dihitung terhadap harga jual (bukan markup terhadap HPP). */
+/* ===== Ikon bahan & menu =====
+   Ditebak otomatis dari nama (kata kunci), bisa diganti manual. Disimpan sebagai emoji di field "ico". */
+const ICONS = [ // kata kunci dipisah koma; dicocokkan dari awal kata
+  ['🧄','bawang putih'],['🧅','bawang merah,bawang bombay,bawang'],['🍚','beras,nasi,ketan'],['🍜','mie,mi ,kwetiau,bihun,spaghetti,soun'],
+  ['🥚','telur'],['🍗','ayam'],['🥩','daging,sapi,kambing'],['🦐','udang'],['🦑','cumi'],['🐟','ikan,tuna'],['🧀','keju'],
+  ['🥛','susu,krimer,krim,evaporasi'],['🧈','mentega,butter,margarin'],['🍬','gula'],['🧂','garam,micin,penyedap,kaldu'],
+  ['🌶️','cabai,cabe,lada,merica'],['🍅','tomat'],['🥬','sayur,sawi,kol,selada,pakcoy,kangkung'],['🥕','wortel'],
+  ['🍋','jeruk nipis,lemon,limau'],['🥥','kelapa,santan'],['🌿','daun,serai,kemangi,lengkuas,jahe'],['🍵','teh,tea,cha '],['☕','kopi'],
+  ['🍫','coklat,cokelat'],['🥭','mangga'],['🍓','stroberi,strawberry'],['🍌','pisang'],['🌾','tepung,terigu,maizena,tapioka,panir'],
+  ['🫙','saus,kecap,pasta,bumbu,sambal'],['🛢️','minyak'],['🧊','es batu,es '],['💧','air'],['🍯','madu,sirup'],['🥜','kacang'],
+  ['🍞','roti'],['🥤','cup,gelas'],['🥡','box,kotak,paper,thinwall'],['🛍️','plastik,kantong'],['🥢','sumpit,sendok,garpu,sedotan'],
+  ['🏷️','stiker,label'],['🍲','sup,tom yum,kari,curry'],['🍛','nasi goreng'],['🍮','puding'],['🍽️','menu'],['📦','kemasan']
+];
+function guessIco(nama, kat) {
+  const n = ' ' + String(nama || '').toLowerCase() + ' ';
+  for (const [e, kw] of ICONS) if (kw.split(',').some(k => n.includes(' ' + k))) return e;
+  return kat === 'kemasan' ? '📦' : kat === 'menu' ? '🍽️' : '🥄';
+}
+const icoB = b => (b && b.ico) || guessIco(b && b.nama, b && b.kat);
+const icoM = m => m.ico || guessIco(m.nama, 'menu');
+function icoPicker(curIco, auto) {
+  return `<details style="margin-top:10px"><summary style="cursor:pointer;font-size:13px;color:var(--mute);display:flex;align-items:center;gap:10px;list-style:none">
+    <span class="ico">${curIco || auto}</span><span>Ikon ${curIco ? '(dipilih)' : '(otomatis dari nama)'} · <b style="color:var(--pri)">ketuk untuk ganti</b></span></summary><div class="picks" id="icopick">
+    <button type="button" class="auto ${curIco ? '' : 'on'}" data-act="pick-ico" data-v="" title="Otomatis dari nama">Auto<br>${auto}</button>
+    ${ICONS.map(([e]) => `<button type="button" class="${curIco === e ? 'on' : ''}" data-act="pick-ico" data-v="${e}" aria-label="Ikon ${e}">${e}</button>`).join('')}</div></details>`;
+}
 const byName = (a, b) => String(a.nama).localeCompare(String(b.nama), 'id', { sensitivity: 'base' });
 const unitPrice = b => (num(b.qty) > 0 ? num(b.harga) / num(b.qty) : 0);
 function calc(m) {
@@ -206,7 +238,7 @@ function badge(r) {
   return `<span class="tag ${cls(r.p.margin)}">${r.p.margin.toFixed(1)}%</span>`;
 }
 function menuLine(r) {
-  return `<div class="row" data-open-menu="${r.m.id}"><div><div class="t">${esc(r.m.nama)}</div>
+  return `<div class="row" data-open-menu="${r.m.id}"><span class="ico m">${icoM(r.m)}</span><div style="flex:1;min-width:0"><div class="t">${esc(r.m.nama)}</div>
     <div class="s">HPP ${rp(r.c.hpp)} · Jual ${num(r.m.harga) ? rp(r.m.harga) : '-'}${r.p ? ' · untung ' + rp(r.p.profit) : ''}</div></div>${badge(r)}</div>`;
 }
 
@@ -221,7 +253,7 @@ function vDash() {
   const line = r => {
     const h = num(r.m.harga), hw = h ? Math.min(100, r.c.hpp / h * 100) : 100, uw = h ? Math.max(0, 100 - hw) : 0;
     return `<div class="row" data-open-menu="${r.m.id}" style="flex-direction:column;align-items:stretch;gap:0">
-      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><span class="t">${esc(r.m.nama)}</span>${badge(r)}</div>
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:10px"><span class="ico m" style="width:34px;height:34px;flex-basis:34px;font-size:18px">${icoM(r.m)}</span><span class="t" style="flex:1">${esc(r.m.nama)}</span>${badge(r)}</div>
       <div class="bar"><span style="width:${hw}%;background:var(--pri)"></span><span style="width:${uw}%;background:${lvl(r) === 'ok' ? 'var(--green)' : 'var(--gold)'}"></span></div>
       <div class="s" style="margin-top:5px">HPP ${rp(r.c.hpp)} · jual ${h ? rp(h) : '-'}${r.p ? ' · untung ' + rp(r.p.profit) : ''}</div></div>`;
   };
@@ -250,8 +282,8 @@ function vBahan() {
   const used = id => S.menu.filter(m => m.items.some(i => i.bahanId === id)).length;
   return `<button class="btn block" data-act="new-bahan">+ Bahan / kemasan baru</button>
   <input class="search" id="q" placeholder="Cari bahan…" value="${esc(q)}">
-  <div class="card" id="blist">${list.length ? list.map(b => `<div class="row" data-open-bahan="${b.id}">
-    <div><div class="t">${esc(b.nama)} ${b.kat === 'kemasan' ? '<span class="tag gray">kemasan</span>' : ''}</div>
+  <div class="card" id="blist">${list.length ? list.map(b => `<div class="row" data-open-bahan="${b.id}"><span class="ico ${b.kat === 'kemasan' ? 'k' : ''}">${icoB(b)}</span>
+    <div style="flex:1;min-width:0"><div class="t">${esc(b.nama)} ${b.kat === 'kemasan' ? '<span class="tag gray">kemasan</span>' : ''}</div>
     <div class="s">${rp(b.harga)} / ${num(b.qty).toLocaleString('id-ID')} ${esc(b.sat)} · dipakai ${used(b.id)} menu</div></div>
     <b>${rp(unitPrice(b) < 10 ? unitPrice(b) : unitPrice(b))}<span class="mute">/${esc(b.sat)}</span></b></div>`).join('') : '<p class="mute">Tidak ada bahan.</p>'}</div>
   <p class="note">Ubah harga beli bahan di sini → HPP & rekomendasi harga semua menu yang memakainya ikut terhitung ulang.</p>`;
@@ -290,6 +322,7 @@ function openMenu(id) {
   openSheet(`<h2>${cur._new ? 'Menu baru' : 'Edit menu'}</h2>
     <div id="sum"></div>
     <label>Nama menu<input data-f="nama" value="${esc(cur.nama)}" placeholder="mis. Thai Tea"></label>
+    <div id="icowrap">${icoPicker(cur.ico, guessIco(cur.nama, 'menu'))}</div>
     <label>Satu resep ini jadi berapa porsi?<input type="number" inputmode="decimal" data-f="yield" value="${cur.yield}"></label>
     <h3>Komposisi untuk 1 resep</h3><div id="items"></div>
     <button class="btn ghost block" data-act="add-item">+ Tambah bahan / kemasan</button>
@@ -305,7 +338,7 @@ function renderItems() {
   el.innerHTML = cur.items.length ? cur.items.map((it, i) => {
     const b = S.bahan.find(x => x.id === it.bahanId);
     // Pilihan dikelompokkan (Bahan baku / Kemasan) dan diurutkan A–Z; baris baru mulai dari "Pilih bahan…"
-    const opt = x => `<option value="${x.id}" ${x.id === it.bahanId ? 'selected' : ''}>${esc(x.nama)}</option>`;
+    const opt = x => `<option value="${x.id}" ${x.id === it.bahanId ? 'selected' : ''}>${icoB(x)} ${esc(x.nama)}</option>`;
     const grp = (kat, label) => { const xs = S.bahan.filter(x => (x.kat === 'kemasan') === (kat === 'kemasan')).sort(byName); return xs.length ? `<optgroup label="${label}">${xs.map(opt).join('')}</optgroup>` : ''; };
     return `<div class="item"><select data-i="${i}" data-k="bahanId"><option value="" ${it.bahanId ? '' : 'selected'} disabled>— Pilih bahan / kemasan —</option>${grp('bahan','Bahan baku')}${grp('kemasan','Kemasan 📦')}</select>
       <div class="qty"><input type="number" inputmode="decimal" data-i="${i}" data-k="qty" value="${it.qty}"><span>${esc(b ? b.sat : '')}</span></div>
@@ -346,6 +379,7 @@ function openBahan(id) {
     <label>Isi / jumlah yang didapat<input type="number" inputmode="decimal" data-f="qty" value="${cur.qty}"></label>
     <label>Satuan (dipakai juga di resep)<input data-f="sat" value="${esc(cur.sat)}" placeholder="gr, ml, pcs, butir"></label>
     <div class="unit" id="bunit"></div>
+    <div id="icowrap">${icoPicker(cur.ico, guessIco(cur.nama, cur.kat))}</div>
     <div class="actions">${cur._new ? '' : '<button class="btn danger" data-act="del-bahan">Hapus</button>'}
       <button class="btn ghost" data-act="close">Batal</button><button class="btn" data-act="save-bahan">Simpan</button></div>`);
   renderUnit();
@@ -355,6 +389,10 @@ function renderUnit() {
   document.getElementById('bunit').textContent = `= ${'Rp' + u.toLocaleString('id-ID', { maximumFractionDigits: 2 })} per ${cur.sat || 'satuan'}`;
 }
 
+function refreshIco() {
+  const w = document.getElementById('icowrap'); if (!w || !cur) return;
+  w.innerHTML = icoPicker(cur.ico, guessIco(cur.nama, mode === 'menu' ? 'menu' : cur.kat));
+}
 /* ===== Utilitas ===== */
 let tt;
 function toast(msg) { const t = document.getElementById('toast'); t.textContent = msg; t.classList.add('on'); clearTimeout(tt); tt = setTimeout(() => t.classList.remove('on'), 2600); }
@@ -426,6 +464,7 @@ document.addEventListener('click', e => {
       if (S.set.ch.length <= 1) return toast('Minimal satu channel');
       S.set.ch.splice(i, 1); save(); return render();
     case 'round': S.set.round = +t.dataset.v; save(); return render();
+    case 'pick-ico': if (!cur) return; if (t.dataset.v) cur.ico = t.dataset.v; else delete cur.ico; return refreshIco();
     case 'csv': return exportCSV();
     case 'backup': {
       const d = new Date().toISOString().slice(0, 10);
@@ -444,6 +483,7 @@ document.addEventListener('input', e => {
   if (d.f && cur) {                       // field di sheet editor
     cur[d.f] = val;
     if (mode === 'menu') renderResult(); else if (mode === 'bahan') renderUnit();
+    if ((d.f === 'nama' || d.f === 'kat') && !cur.ico) refreshIco();
   } else if (d.i !== undefined && d.k && cur) {   // baris komposisi resep
     const it = cur.items[+d.i]; it[d.k] = d.k === 'qty' ? num(el.value) : el.value;
     if (d.k === 'bahanId') renderItems();
