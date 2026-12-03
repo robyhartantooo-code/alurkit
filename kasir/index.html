@@ -4,13 +4,13 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
 <meta name="theme-color" content="#0e2a47">
-<title>Hartom Kasir</title>
+<title>Hartom POS</title>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="../icons/kasir-192.png">
 <link rel="apple-touch-icon" href="../icons/kasir-192.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="Kasir">
+<meta name="apple-mobile-web-app-title" content="Hartom POS">
 <script src="../pwa.js" defer></script>
 <script src="../printer.js"></script>
 
@@ -19,30 +19,50 @@
 *{box-sizing:border-box;margin:0;padding:0}
 body{font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--ink);font-size:15px;-webkit-tap-highlight-color:transparent;font-variant-numeric:tabular-nums}
 .hidden{display:none!important}
-header{position:sticky;top:0;z-index:5;background:var(--acc);color:#fff;padding:10px 14px;display:flex;align-items:center;gap:10px;border-bottom:3px solid var(--gold)}
+header{position:sticky;top:0;z-index:5;background:var(--acc);color:#fff;padding:10px 14px;display:flex;flex-direction:column;gap:8px;border-bottom:3px solid var(--gold)}
 header .logo{width:34px;height:34px;border-radius:9px;flex:0 0 34px}
 header .t{flex:1;min-width:0}header h1{font-size:16px}
 header small{opacity:.9;font-size:12px;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .iconbtn{background:rgba(255,255,255,.2);border:0;color:#fff;border-radius:10px;padding:8px 11px;font-size:17px}
 main{padding:12px 12px 120px;max-width:900px;margin:0 auto}
-body.hascart main{padding-bottom:56vh}
+body.hascart main{padding-bottom:170px}
 nav{position:fixed;bottom:0;left:0;right:0;background:#fff;border-top:1px solid var(--line);display:flex;z-index:6;padding-bottom:env(safe-area-inset-bottom)}
 nav button{flex:1;border:0;background:none;padding:7px 2px 9px;font:inherit;font-size:11px;color:var(--muted);display:flex;flex-direction:column;align-items:center;gap:1px;position:relative}
 nav button b{font-size:19px;font-weight:400}
 nav button.on{color:var(--acc);font-weight:700}
+nav button.on::before{content:"";position:absolute;top:0;left:30%;right:30%;height:3px;border-radius:0 0 3px 3px;background:var(--gold)}
 nav .nb{position:absolute;top:3px;right:calc(50% - 22px);background:var(--bad);color:#fff;border-radius:999px;font-size:10px;padding:1px 5px}
 .card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:12px;margin-bottom:10px;box-shadow:0 1px 2px rgba(14,42,71,.05)}
 h2{font-size:17px;margin:4px 0 10px}h3{font-size:14px;margin:0 0 8px}
 .muted{color:var(--muted);font-size:13px;line-height:1.45}
-.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:8px;margin-bottom:10px}
-.mbtn{background:#fff;border:1px solid var(--line);box-shadow:0 1px 2px rgba(14,42,71,.05);border-radius:var(--r);padding:12px 10px;text-align:left;min-height:88px;display:flex;flex-direction:column;justify-content:space-between;font:inherit;color:inherit;position:relative}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:8px;margin-bottom:10px}
+.mbtn{background:#fff;border:1px solid var(--line);box-shadow:0 1px 2px rgba(14,42,71,.06);border-radius:14px;padding:10px;text-align:left;min-height:76px;display:flex;gap:10px;align-items:center;font:inherit;color:inherit;position:relative}
+.mbtn.inc{border:2px solid var(--gold);padding:9px}
+.mbtn .av{width:40px;height:40px;border-radius:10px;flex:0 0 40px;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:15px;overflow:hidden}
+.mbtn .av img{width:100%;height:100%;object-fit:cover}
+.mbtn .tx{display:flex;flex-direction:column;gap:2px;min-width:0}
+.katbar{display:flex;gap:8px;overflow-x:auto;padding:2px 0 10px;scrollbar-width:none}
+.katbar button{flex:0 0 auto;height:36px;border-radius:18px;border:1px solid #d5dbe3;background:#fff;color:var(--ink);padding:0 16px;font:inherit;font-size:14px}
+.katbar button.on{background:var(--acc);border-color:var(--acc);color:#fff;font-weight:600}
+.hrow{display:flex;align-items:center;gap:10px;width:100%}
+.brand{font-size:11px;letter-spacing:.08em;color:var(--gold);font-weight:700;display:block}
+.hchips{display:flex;gap:6px;flex-wrap:wrap;width:100%}
+.hchips span{background:rgba(255,255,255,.12);border-radius:12px;padding:3px 10px;font-size:12px}
+#prbtn{position:relative}#prbtn.on::after{content:"";position:absolute;top:5px;right:5px;width:8px;height:8px;border-radius:4px;background:#34d399}
+.cbar{position:fixed;left:12px;right:12px;bottom:72px;z-index:4;background:var(--acc);color:#fff;border-radius:16px;padding:10px 10px 10px 16px;display:flex;align-items:center;gap:12px;box-shadow:0 8px 24px rgba(14,42,71,.28);border:0;font:inherit;text-align:left;width:auto}
+.cbar .ct{flex:1}.cbar small{display:block;font-size:12px;color:#c9d6e6}.cbar b{font-size:19px}
+.cbar .go{height:48px;border-radius:12px;background:var(--gold);color:var(--acc);font-weight:800;font-size:16px;padding:0 20px;display:flex;align-items:center}
+.fotobox{display:flex;gap:12px;align-items:center;margin-top:8px}.fotobox .av{width:64px;height:64px;border-radius:12px;background:var(--acc2);display:flex;align-items:center;justify-content:center;overflow:hidden;font-weight:800;color:var(--acc)}.fotobox .av img{width:100%;height:100%;object-fit:cover}
+#splash{position:fixed;inset:0;z-index:100;background:#0e2a47;color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;transition:opacity .35s}
+#splash img{width:104px;height:104px;border-radius:24px}#splash b{font-size:24px;letter-spacing:.02em}#splash small{color:var(--gold);font-size:12px;letter-spacing:.12em}
+#splash.out{opacity:0;pointer-events:none}
 .mbtn:active{transform:scale(.97);background:var(--acc2)}
-.mbtn .n{font-weight:600;font-size:14px;line-height:1.25;padding-right:22px}
+.mbtn .n{font-weight:600;font-size:13px;line-height:1.25;padding-right:14px}
 .mbtn .p{color:var(--acc);font-weight:700}
 .mbtn .s{font-size:11px;color:var(--muted)}
 .mbtn.habis{opacity:.4}
 .mbtn .q{position:absolute;top:6px;right:6px;background:var(--gold);color:var(--acc);border-radius:999px;min-width:22px;height:22px;font-size:12px;display:flex;align-items:center;justify-content:center;padding:0 6px;font-weight:700}
-#cart{position:fixed;left:0;right:0;bottom:56px;background:#fff;border-top:3px solid var(--gold);z-index:4;padding:10px 12px;max-height:50vh;overflow:auto;box-shadow:0 -6px 16px rgba(0,0,0,.08)}
+
 .btn{border:0;border-radius:10px;padding:12px 14px;font:inherit;font-weight:600;background:var(--acc);color:#fff}
 .btn.sec{background:#eef1f5;color:var(--acc)}.btn.ok{background:var(--ok)}.btn.bad{background:var(--bad)}
 .btn.sm{padding:7px 10px;font-size:13px}.btn:disabled{opacity:.35}
@@ -78,12 +98,16 @@ th{color:var(--muted);font-weight:600}
 </style>
 </head>
 <body>
+<div id="splash"><img src="../icons/kasir-192.png" alt=""><b>Hartom POS</b><small>KASIR UMKM · OFFLINE</small></div>
 <header>
+  <div class="hrow">
   <img class="logo" src="../icons/hartom-192.png" alt="Hartom">
-  <div class="t"><h1 id="hnama">Kasir</h1><small id="hsub"></small></div>
+  <div class="t"><span class="brand">HARTOM POS</span><h1 id="hnama">Kasir</h1></div>
   <button class="iconbtn hidden" id="prbtn" data-act="prconnect" aria-label="Printer">🖨️</button>
   <button class="iconbtn hidden" id="lockbtn" data-act="lock" aria-label="Kunci mode pemilik">🔒</button>
   <button class="iconbtn" data-act="tab" data-t="set" aria-label="Pengaturan">⚙️</button>
+  </div>
+  <div class="hchips" id="hsub"></div>
 </header>
 <main id="app"></main>
 <div id="cart" class="hidden"></div>
@@ -162,6 +186,7 @@ S.sesi.forEach(x => { if(!x.jenis) x.jenis = 'bazar'; }); // migrasi: sesi lama 
 save();
 
 /* ===== State UI ===== */
+let katF = 'Semua', cartOpen = false, mnFoto = null;
 let tab = 'kasir', cart = {}, cartNote = '', pf = 'aktif', rekapSid = null;
 let pendingConfirm = null, pendingNum = null, pendingPin = null, pendingPlan = null;
 
@@ -322,7 +347,7 @@ function doImport(file){
       let rows, sumber;
       if(t.startsWith('{')){
         const d = JSON.parse(t);
-        if(d && d.set && Array.isArray(d.bahan) && Array.isArray(d.menu)){ rows = rowsFromKalk(d); sumber = 'Backup Kalkulator HPP (' + file.name + ')'; }
+        if(d && d.set && Array.isArray(d.bahan) && Array.isArray(d.menu)){ rows = rowsFromKalk(d); sumber = 'Backup Hartom Costing (' + file.name + ')'; }
         else if(d && Array.isArray(d.menu) && Array.isArray(d.sesi)) throw 'Ini file backup Kasir — pakai tombol "Pulihkan"';
         else throw 'Format JSON tidak dikenali';
       } else { rows = rowsFromCSV(text); sumber = 'CSV (' + file.name + ')'; }
@@ -384,7 +409,7 @@ function openModal(h, focus){
   const m=$('#modal'); m.innerHTML='<div class="sheet">'+h+'</div>'; m.classList.remove('hidden');
   if(focus) setTimeout(()=>{ const i=m.querySelector('input'); if(i) i.focus(); }, 60);
 }
-function closeModal(){ const m=$('#modal'); m.classList.add('hidden'); m.innerHTML=''; }
+function closeModal(){ cartOpen = false; const m=$('#modal'); m.classList.add('hidden'); m.innerHTML=''; }
 function ask(msg, okLabel, fn, danger){
   pendingConfirm = fn;
   openModal(`<p style="font-size:15px;line-height:1.5">${msg}</p>
@@ -405,7 +430,7 @@ const storageWarn = () => storageOk ? '' : `<div class="warnbox">⚠️ Penyimpa
 function render(){
   const s = sesiAktif();
   $('#hnama').textContent = S.settings.nama || 'Kasir';
-  $('#hsub').textContent = (pinSet() && owner ? '🔓 Mode Pemilik · ' : '') + (s ? ('Sesi: ' + s.nama + ' · No. berikut #' + s.nextNo) : 'Belum ada sesi dibuka');
+  $('#hsub').innerHTML = (pinSet() && owner ? '<span>🔓 Mode Pemilik</span>' : '') + (s ? `<span>${esc(jenisOf(s.jenis).s)}: ${esc(s.nama)}</span><span>Antrean berikut <b>#${s.nextNo}</b></span>` : '<span>Belum ada sesi dibuka</span>');
   $('#lockbtn').classList.toggle('hidden', !(pinSet() && owner));
   const aktifCount = s ? S.orders.filter(o => o.sesiId === s.id && (o.status==='proses'||o.status==='siap')).length : 0;
   const tabs = [['kasir','🧾','Kasir'],['pesanan','🔔','Pesanan'],['stok','📦','Stok'],['biaya','💸','Biaya'],['rekap','📊','Rekap']];
@@ -437,19 +462,32 @@ function vKasir(){
   const menus = S.menu.filter(m => m.aktif);
   if(!menus.length) return `<div class="card muted">Belum ada menu aktif. Tambah di ⚙️ Pengaturan.</div>`;
   const kats = [...new Set(menus.map(m => m.kat || 'Lainnya'))];
-  let h = storageWarn();
-  for(const k of kats){
-    h += `<h3>${esc(k)}</h3><div class="grid">`;
-    for(const m of menus.filter(x => (x.kat||'Lainnya') === k)){
-      const ss = sisa(s, m.id), inCart = cart[m.id] || 0, left = ss - inCart;
-      h += `<button class="mbtn ${left<=0?'habis':''}" data-act="add" data-id="${m.id}">
-        ${inCart?`<span class="q">${inCart}</span>`:''}
-        <span class="n">${esc(m.nama)}</span>
-        <span><span class="p">${rp(m.harga)}</span><br><span class="s">${ss===Infinity?'Stok bebas':(ss<=0?'HABIS':'Sisa '+ss)}</span></span></button>`;
-    }
-    h += '</div>';
+  if(katF !== 'Semua' && !kats.includes(katF)) katF = 'Semua';
+  let h = storageWarn() + `<div class="katbar">${['Semua', ...kats].map(k => `<button class="${k===katF?'on':''}" data-act="katf" data-v="${esc(k)}">${esc(k)}</button>`).join('')}</div><div class="grid">`;
+  for(const m of menus.filter(x => katF === 'Semua' || (x.kat||'Lainnya') === katF)){
+    const ss = sisa(s, m.id), inCart = cart[m.id] || 0, left = ss - inCart;
+    const [bg, ink] = katTint(m.kat || 'Lainnya');
+    h += `<button class="mbtn ${left<=0?'habis':''} ${inCart?'inc':''}" data-act="add" data-id="${m.id}">
+      ${inCart?`<span class="q">${inCart}</span>`:''}
+      <span class="av" style="background:${bg};color:${ink}">${m.foto ? `<img src="${m.foto}" alt="">` : esc(inisial(m.nama))}</span>
+      <span class="tx"><span class="n">${esc(m.nama)}</span><span class="p">${rp(m.harga)}</span>
+      <span class="s" ${ss!==Infinity&&ss<=3?'style="color:var(--bad)"':''}>${ss===Infinity?'Stok bebas':(ss<=0?'HABIS':'Sisa '+ss)}</span></span></button>`;
   }
-  return h;
+  return h + '</div>';
+}
+const inisial = n => String(n).trim().split(/\s+/).slice(0,2).map(w => w[0] || '').join('').toUpperCase();
+const TINTS = [['#eaf0f7','#0e2a47'],['#fdf1dc','#8a5a10'],['#e8f5ee','#1d6b45'],['#f3eaf7','#5b2a7a'],['#fdecea','#9a2a1f']];
+function katTint(k){ let h = 0; for(const c of k) h = (h * 31 + c.charCodeAt(0)) >>> 0; return TINTS[h % TINTS.length]; }
+function cartSheet(){
+  const items = cartItems();
+  return `<div class="row" style="justify-content:space-between"><h2 style="margin:0">Pesanan</h2><button class="btn sec sm" style="flex:0" data-act="close">Tutup</button></div>` +
+    items.map(({m,q}) => `<div class="line"><span style="flex:1;font-size:14px">${esc(m.nama)}</span>
+    <span class="qtyc"><button data-act="dec" data-id="${m.id}">−</button><b>${q}</b><button data-act="add" data-id="${m.id}">+</button></span>
+    <span style="width:84px;text-align:right">${rp(m.harga*q)}</span></div>`).join('') +
+    `<input id="cnote" placeholder="Catatan (mis. pedas level 2, tanpa udang)" value="${esc(cartNote)}" style="margin:6px 0">
+    <div class="line tot"><span>Total</span><span style="font-size:18px">${rp(cartTotal())}</span></div>
+    <div class="row" style="margin-top:8px"><button class="btn sec" data-act="clear" style="flex:.6">Hapus</button>
+    <button class="btn" data-act="pay" data-m="tunai">💵 Tunai</button><button class="btn" data-act="pay" data-m="qris">📱 QRIS</button></div>`;
 }
 function cartItems(){
   return Object.entries(cart).filter(([,q]) => q > 0).map(([id,q]) => { const m = menuById(id); return m ? {m,q} : null; }).filter(Boolean);
@@ -457,15 +495,11 @@ function cartItems(){
 const cartTotal = () => sum(cartItems(), x => x.m.harga * x.q);
 function renderCart(){
   const c = $('#cart'), items = cartItems();
-  if(tab !== 'kasir' || !sesiAktif() || !items.length){ c.classList.add('hidden'); document.body.classList.remove('hascart'); return; }
+  if(tab !== 'kasir' || !sesiAktif() || !items.length){ c.classList.add('hidden'); document.body.classList.remove('hascart'); if(cartOpen){ cartOpen = false; closeModal(); } return; }
   c.classList.remove('hidden'); document.body.classList.add('hascart');
-  c.innerHTML = items.map(({m,q}) => `<div class="line"><span style="flex:1;font-size:14px">${esc(m.nama)}</span>
-    <span class="qtyc"><button data-act="dec" data-id="${m.id}">−</button><b>${q}</b><button data-act="add" data-id="${m.id}">+</button></span>
-    <span style="width:84px;text-align:right">${rp(m.harga*q)}</span></div>`).join('') +
-    `<input id="cnote" placeholder="Catatan (mis. pedas level 2, tanpa udang)" value="${esc(cartNote)}" style="margin:6px 0">
-    <div class="line tot"><span>Total</span><span style="font-size:18px">${rp(cartTotal())}</span></div>
-    <div class="row" style="margin-top:8px"><button class="btn sec" data-act="clear" style="flex:.6">Hapus</button>
-    <button class="btn" data-act="pay" data-m="tunai">💵 Tunai</button><button class="btn" data-act="pay" data-m="qris">📱 QRIS</button></div>`;
+  const n = sum(items, x => x.q);
+  c.innerHTML = `<button class="cbar" data-act="cartopen"><span class="ct"><small>${n} item · ketuk untuk detail</small><b>${rp(cartTotal())}</b></span><span class="go">Bayar →</span></button>`;
+  if(cartOpen) openModal(cartSheet());
 }
 function payModal(metode){
   const total = cartTotal();
@@ -526,7 +560,7 @@ const prAvail = () => !!PR && (PR.supported() || isAndroid); // Android tanpa We
 function prUpdBtn(){
   const b = $('#prbtn'); if(!b) return;
   b.classList.toggle('hidden', !PR || !PR.supported());
-  if(PR){ b.style.opacity = PR.connected() ? '1' : '.45'; b.title = PR.connected() ? 'Printer: ' + PR.name() : 'Printer belum tersambung'; }
+  if(PR){ b.classList.toggle('on', PR.connected()); b.style.opacity = PR.connected() ? '1' : '.55'; b.title = PR.connected() ? 'Printer: ' + PR.name() : 'Printer belum tersambung'; }
 }
 async function prConnect(){ // wajib dari ketukan tombol
   if(!PR || !PR.supported()){ toast('Browser ini tidak mendukung Bluetooth — pakai Chrome di Android'); return false; }
@@ -719,8 +753,8 @@ function vSet(){
   <button class="btn sec sm" style="flex:0" data-act="editmenu" data-id="${m.id}">Ubah</button></div>`).join('')}
   <p class="muted" style="margin-top:8px">HPP = biaya bahan + kemasan per porsi. Angka bawaan hanya contoh — ganti dengan hitunganmu.</p></div>
   <div class="card"><h3>Import & update menu</h3>
-  <p class="muted">Pilih file <b>backup Kalkulator HPP (.json)</b>, CSV export Kalkulator HPP, atau template CSV. Menu dicocokkan berdasarkan nama: yang sudah ada diperbarui, yang belum ada ditambahkan. Ada pratinjau sebelum disimpan.</p>
-  <button class="btn" style="width:100%;margin-top:8px" data-act="importlocal">Ambil dari Kalkulator HPP di HP ini</button>
+  <p class="muted">Pilih file <b>backup Hartom Costing (.json)</b>, CSV export Hartom Costing, atau template CSV. Menu dicocokkan berdasarkan nama: yang sudah ada diperbarui, yang belum ada ditambahkan. Ada pratinjau sebelum disimpan.</p>
+  <button class="btn" style="width:100%;margin-top:8px" data-act="importlocal">Ambil dari Hartom Costing di HP ini</button>
   <div class="row" style="margin-top:8px"><button class="btn sec" data-act="import">Pilih file</button><button class="btn sec" data-act="template">Unduh template</button></div>
   <input type="file" id="import-file" accept=".json,.csv,.txt,application/json,text/csv" class="hidden">
   <p class="muted" style="margin-top:6px">Tip: unduh template → ubah harga di Excel/Sheets → import lagi. Isi angka rupiah bulat tanpa desimal.</p></div>
@@ -734,13 +768,17 @@ function vSet(){
   <div class="row" style="margin-top:8px"><button class="btn sec" data-act="backup">Ekspor backup</button><button class="btn sec" data-act="restore">Pulihkan</button></div>
   <input type="file" id="restore-file" accept=".json,application/json" class="hidden"></div>
   <div class="card"><h3>Zona bahaya</h3><button class="btn bad" style="width:100%" data-act="reset">Hapus semua data</button></div>
-  <p class="muted" style="text-align:center">Hartom Kasir v1.7</p>`;
+  <p class="muted" style="text-align:center">Hartom POS v1.8</p>`;
 }
 function menuModal(id){
   const m = id ? menuById(id) : {nama:'', harga:'', hpp:'', kat:'Makanan', aktif:true};
   // kategori bawaan + yang sudah dipakai, urut A–Z
   const kats = [...new Set(['Makanan','Minuman','Dessert', ...S.menu.map(x => x.kat).filter(Boolean), m.kat].filter(Boolean))].sort((a,b) => a.localeCompare(b,'id'));
+  mnFoto = m.foto || null;
   openModal(`<h2>${id?'Ubah':'Tambah'} menu</h2>
+  <div class="fotobox"><span class="av" id="mn-av"></span><div style="display:flex;flex-direction:column;gap:6px;flex:1">
+  <button class="btn sec sm" data-act="mnfoto">📷 Pilih foto (opsional)</button><button class="btn sec sm hidden" id="mn-fotodel" data-act="mnfotodel">Hapus foto</button></div></div>
+  <input type="file" id="mn-foto" accept="image/*" class="hidden">
   <label>Nama menu</label><input id="mn-nama" value="${esc(m.nama)}">
   <label>Kategori</label><select id="mn-katsel">${kats.map(k => `<option value="${esc(k)}" ${k===m.kat?'selected':''}>${esc(k)}</option>`).join('')}<option value="__new">＋ Kategori baru…</option></select>
   <input id="mn-kat" class="hidden" placeholder="Nama kategori baru, mis. Snack" style="margin-top:6px">
@@ -749,6 +787,24 @@ function menuModal(id){
   <label class="cb"><input type="checkbox" id="mn-aktif" ${m.aktif?'checked':''}><span>Tampil di layar kasir</span></label>
   <div class="row" style="margin-top:14px">${id?`<button class="btn bad" style="flex:.6" data-act="delmenu" data-id="${id}">Hapus</button>`:''}
   <button class="btn sec" data-act="close">Batal</button><button class="btn" data-act="savemenu" data-id="${id||''}">Simpan</button></div>`);
+  updFotoBox();
+}
+function updFotoBox(){
+  const av = $('#mn-av'); if(!av) return;
+  av.innerHTML = mnFoto ? `<img src="${mnFoto}" alt="">` : esc(inisial(($('#mn-nama') && $('#mn-nama').value) || '?'));
+  $('#mn-fotodel').classList.toggle('hidden', !mnFoto);
+}
+// Foto menu: dipotong persegi & diperkecil ke 128 px JPEG (±5–8 KB) supaya penyimpanan HP tidak penuh
+function kompresFoto(file, cb){
+  const url = URL.createObjectURL(file), img = new Image();
+  img.onload = () => {
+    const S2 = 128, cv = document.createElement('canvas'); cv.width = cv.height = S2;
+    const k = Math.min(img.naturalWidth, img.naturalHeight), sx = (img.naturalWidth - k) / 2, sy = (img.naturalHeight - k) / 2;
+    const g = cv.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, S2, S2); g.drawImage(img, sx, sy, k, k, 0, 0, S2, S2);
+    URL.revokeObjectURL(url); cb(cv.toDataURL('image/jpeg', 0.72));
+  };
+  img.onerror = () => { URL.revokeObjectURL(url); toast('Gambar tidak bisa dibaca'); };
+  img.src = url;
 }
 
 /* --- Ekspor --- */
@@ -796,7 +852,7 @@ document.addEventListener('click', e => {
   if(!el){ if(e.target.id === 'modal') closeModal(); return; }
   const a = el.dataset.act, id = el.dataset.id, s = sesiAktif();
   // aksi yang membuka HPP/laba/data mentah: wajib mode pemilik bila PIN aktif
-  const OWNER_ONLY = ['importlocal','editmenu','savemenu','delmenu','quickedit','quicksave','import','template','applyimport','backup','restore','reset','savesett','csvtrx','pinset','pindel','prlogo','prlogodel'];
+  const OWNER_ONLY = ['importlocal','editmenu','savemenu','delmenu','quickedit','quicksave','import','template','applyimport','backup','restore','reset','savesett','csvtrx','pinset','pindel','prlogo','prlogodel','mnfoto','mnfotodel'];
   if(OWNER_ONLY.includes(a) && !canCost()){ toast('Butuh Mode Pemilik (⚙️)'); return; }
   switch(a){
     case 'tab':
@@ -821,7 +877,7 @@ document.addEventListener('click', e => {
       break;
     }
     case 'lupapin':
-      ask('Reset PIN tanpa PIN lama?<br><br>Supaya HPP tetap rahasia, <b>semua data HPP akan dihapus</b>: HPP menu, HPP di transaksi & catatan rusak jadi 0, dan riwayat harga dihapus. Omzet, transaksi, stok, dan kas tetap aman.<br><br><span class="muted">Setelah itu import ulang HPP dari Kalkulator HPP.</span>',
+      ask('Reset PIN tanpa PIN lama?<br><br>Supaya HPP tetap rahasia, <b>semua data HPP akan dihapus</b>: HPP menu, HPP di transaksi & catatan rusak jadi 0, dan riwayat harga dihapus. Omzet, transaksi, stok, dan kas tetap aman.<br><br><span class="muted">Setelah itu import ulang HPP dari Hartom Costing.</span>',
         'Reset PIN & hapus HPP', () => {
           S.menu.forEach(m => m.hpp = 0);
           S.orders.forEach(o => o.items.forEach(i => i.hpp = 0));
@@ -855,8 +911,8 @@ document.addEventListener('click', e => {
     case 'import': $('#import-file').click(); break;
     case 'importlocal': { // Kalkulator HPP di domain yang sama → baca langsung, tanpa pindah file
       let d = null; try{ d = JSON.parse(localStorage.getItem('hpp_fnb_v1')); }catch(e){}
-      if(!d || !d.set || !Array.isArray(d.menu) || !Array.isArray(d.bahan)){ toast('Data Kalkulator HPP belum ada di HP ini — buka & simpan menu di Kalkulator dulu'); break; }
-      previewModal(buildPlan(rowsFromKalk(d), 'Kalkulator HPP di HP ini')); break;
+      if(!d || !d.set || !Array.isArray(d.menu) || !Array.isArray(d.bahan)){ toast('Data Hartom Costing belum ada di HP ini — buka & simpan menu di Hartom Costing dulu'); break; }
+      previewModal(buildPlan(rowsFromKalk(d), 'Hartom Costing di HP ini')); break;
     }
     case 'template': {
       const rows = [['Nama','Kategori','Harga Jual','HPP per porsi','Aktif']].concat(S.menu.map(m => [m.nama, m.kat, m.harga, m.hpp, m.aktif ? 'Ya' : 'Tidak']));
@@ -905,7 +961,11 @@ document.addEventListener('click', e => {
     }
     case 'dec': cart[id] = (cart[id]||0) - 1; if(cart[id] <= 0) delete cart[id]; render(); break;
     case 'clear': cart = {}; cartNote = ''; render(); break;
-    case 'pay': payModal(el.dataset.m); break;
+    case 'pay': cartOpen = false; payModal(el.dataset.m); break;
+    case 'cartopen': cartOpen = true; openModal(cartSheet()); break;
+    case 'katf': katF = el.dataset.v; render(); break;
+    case 'mnfoto': $('#mn-foto').click(); break;
+    case 'mnfotodel': mnFoto = null; updFotoBox(); break;
     case 'cashquick': $('#py-uang').value = el.dataset.v; updKembali(); break;
     case 'simpan': simpanOrder(el.dataset.m); break;
     case 'wa': { const o = S.orders.find(x => x.id === id); const w = $('#wa-no'); if(o) kirimWA(o, w ? w.value : ''); break; }
@@ -961,8 +1021,8 @@ document.addEventListener('click', e => {
     case 'savemenu': {
       const nama = $('#mn-nama').value.trim(), harga = num($('#mn-harga').value), hpp = num($('#mn-hpp').value);
       if(!nama || harga <= 0){ toast('Nama dan harga wajib diisi'); break; }
-      const data = {nama, harga, hpp, kat:($('#mn-katsel').value === '__new' ? $('#mn-kat').value.trim() : $('#mn-katsel').value) || 'Lainnya', aktif:$('#mn-aktif').checked};
-      if(id){ const m = menuById(id), old = {harga:m.harga, hpp:m.hpp}; Object.assign(m, data); logChange(m, old, 'manual'); }
+      const data = {nama, harga, hpp, kat:($('#mn-katsel').value === '__new' ? $('#mn-kat').value.trim() : $('#mn-katsel').value) || 'Lainnya', aktif:$('#mn-aktif').checked, foto:mnFoto || undefined};
+      if(id){ const m = menuById(id), old = {harga:m.harga, hpp:m.hpp}; Object.assign(m, data); if(!mnFoto) delete m.foto; logChange(m, old, 'manual'); }
       else { const m = Object.assign({id:uid()}, data); S.menu.push(m); logChange(m, null, 'manual'); }
       save(); closeModal(); toast(hpp >= harga ? '⚠️ HPP ≥ harga jual — cek lagi' : 'Menu disimpan'); render(); break;
     }
@@ -988,6 +1048,7 @@ document.addEventListener('change', e => {
   else if(t.id === 'rk-jenis'){ const x = S.sesi.find(y => y.id === rekapSid); if(x){ x.jenis = t.value; save(); toast('Jenis sesi diubah'); render(); } }
   else if(t.id === 'bs-jenis'){ // ganti nama default selama belum diketik manual
     const n = $('#bs-nama'); if(n && n.dataset.auto) n.value = jenisOf(t.value).s + ' ' + today(); }
+  else if(t.id === 'mn-foto' && t.files[0]){ kompresFoto(t.files[0], d => { mnFoto = d; updFotoBox(); }); t.value = ''; }
   else if(t.id === 'restore-file'){ doRestore(t.files[0]); t.value = ''; }
   else if(t.id === 'pr-auto' || t.id === 'pr-dapur'){ prSet()[t.id === 'pr-auto' ? 'auto' : 'dapur'] = t.checked; save(); toast('Disimpan'); }
   else if(t.id === 'pr-chunk'){ prSet().chunk = +t.value; PR && PR.config(prSet()); save(); toast('Disimpan'); }
@@ -1006,6 +1067,7 @@ document.addEventListener('keydown', e => {
 ['click','input','touchstart'].forEach(ev => document.addEventListener(ev, () => { if(owner) armIdle(); }, {passive:true, capture:true}));
 
 render();
+setTimeout(() => { const sp = $('#splash'); if(sp){ sp.classList.add('out'); setTimeout(() => sp.remove(), 400); } }, 650);
 })();
 </script>
 </body>

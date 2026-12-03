@@ -1,13 +1,13 @@
 {
-  "name": "Hartom Kasir",
-  "short_name": "Kasir",
+  "name": "Hartom POS",
+  "short_name": "Hartom POS",
   "description": "Kasir offline untuk bazar dan toko kecil: antrean, stok porsi, kas, dan laba.",
   "id": "./",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
   "orientation": "portrait",
-  "background_color": "#f6f7f9",
+  "background_color": "#0e2a47",
   "theme_color": "#0e2a47",
   "lang": "id",
   "icons": [

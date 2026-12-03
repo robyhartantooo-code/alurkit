@@ -4,13 +4,13 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#0e2a47">
-<title>Hartom Kalkulator HPP</title>
+<title>Hartom Costing</title>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="../icons/hpp-192.png">
 <link rel="apple-touch-icon" href="../icons/hpp-192.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="HPP">
+<meta name="apple-mobile-web-app-title" content="Hartom Costing">
 <script src="../pwa.js" defer></script>
 
 <style>
@@ -72,10 +72,24 @@ nav button.on{color:var(--pri);font-weight:700}
 #toast{position:fixed;left:50%;bottom:90px;transform:translateX(-50%);background:#14171c;color:#fff;padding:10px 14px;border-radius:10px;font-size:13px;opacity:0;transition:opacity .2s;pointer-events:none;z-index:20;max-width:90vw}
 #toast.on{opacity:1}
 .note{font-size:12px;color:var(--mute);line-height:1.5}
+.brand{font-size:11px;letter-spacing:.08em;color:var(--gold);font-weight:700;display:block}
+header .hb{flex:1;min-width:0}header .add{height:36px;border:0;border-radius:10px;background:var(--gold);color:var(--pri);font:inherit;font-weight:800;padding:0 12px}
+.donut{width:76px;height:76px;border-radius:38px;display:flex;align-items:center;justify-content:center;flex:0 0 76px}
+.donut div{width:56px;height:56px;border-radius:28px;background:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1.1}
+.legend{flex:1;display:flex;flex-direction:column;gap:5px;font-size:13px}.legend div{display:flex;justify-content:space-between}
+.dot{display:inline-block;width:8px;height:8px;border-radius:4px;margin-right:6px}
+.bar{display:flex;height:8px;border-radius:4px;overflow:hidden;background:#eef1f4;margin-top:6px}
+.sum{background:var(--pri);color:#fff;border-radius:16px;padding:14px;margin:10px 0}
+.sum .lbl{font-size:12px;color:#c9d6e6}.sum .big{font-size:26px;font-weight:800}
+.sum .sbar{display:flex;height:10px;border-radius:5px;overflow:hidden;background:#16395f;margin:10px 0 6px}
+#splash{position:fixed;inset:0;z-index:100;background:#0e2a47;color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;transition:opacity .35s}
+#splash img{width:104px;height:104px;border-radius:24px}#splash b{font-size:24px}#splash small{color:var(--gold);font-size:12px;letter-spacing:.12em}
+#splash.out{opacity:0;pointer-events:none}
 </style>
 </head>
 <body>
-<header><img class="logo" src="../icons/hartom-192.png" alt="Hartom"><div><h1>Kalkulator HPP &amp; Harga Jual</h1><small>Hartom · offline · data tersimpan di perangkat ini</small></div></header>
+<div id="splash"><img src="../icons/hpp-192.png" alt=""><b>Hartom Costing</b><small>HPP &amp; HARGA JUAL · OFFLINE</small></div>
+<header><img class="logo" src="../icons/hartom-192.png" alt="Hartom"><div class="hb"><span class="brand">HARTOM COSTING</span><h1>HPP &amp; harga jual</h1></div><button class="add" data-act="new-menu">+ Menu</button></header>
 <main id="view"></main>
 <nav>
   <button data-tab="dash"><i>📊</i>Ringkasan</button>
@@ -199,16 +213,29 @@ function menuLine(r) {
 function vDash() {
   const rows = menuRows(), priced = rows.filter(r => r.p);
   const avg = (arr, f) => (arr.length ? arr.reduce((a, r) => a + f(r), 0) / arr.length : 0);
-  const warn = rows.filter(r => !r.p || r.p.margin < num(S.set.mA));
-  return `<div class="grid">
-    <div class="stat"><b>${rows.length}</b><span>Menu</span></div>
-    <div class="stat"><b>${rp(avg(rows, r => r.c.hpp))}</b><span>Rata-rata HPP / porsi</span></div>
-    <div class="stat"><b>${rp(avg(priced, r => num(r.m.harga)))}</b><span>Rata-rata harga jual</span></div>
-    <div class="stat"><b class="${priced.length ? cls(avg(priced, r => r.p.margin)) : ''}">${avg(priced, r => r.p.margin).toFixed(1)}%</b><span>Rata-rata margin (jual langsung)</span></div>
+  const lvl = r => (!r.p || r.p.margin < 0 ? 'bad' : r.p.margin < num(S.set.mA) ? 'thin' : 'ok');
+  const cnt = { ok: 0, thin: 0, bad: 0 }; rows.forEach(r => cnt[lvl(r)]++);
+  const tot = rows.length || 1, a = cnt.ok / tot * 100, b = a + cnt.thin / tot * 100;
+  // urut dari margin terendah supaya yang perlu dicek ada di atas
+  const sorted = rows.slice().sort((x, y) => (x.p ? x.p.margin : -999) - (y.p ? y.p.margin : -999));
+  const line = r => {
+    const h = num(r.m.harga), hw = h ? Math.min(100, r.c.hpp / h * 100) : 100, uw = h ? Math.max(0, 100 - hw) : 0;
+    return `<div class="row" data-open-menu="${r.m.id}" style="flex-direction:column;align-items:stretch;gap:0">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><span class="t">${esc(r.m.nama)}</span>${badge(r)}</div>
+      <div class="bar"><span style="width:${hw}%;background:var(--pri)"></span><span style="width:${uw}%;background:${lvl(r) === 'ok' ? 'var(--green)' : 'var(--gold)'}"></span></div>
+      <div class="s" style="margin-top:5px">HPP ${rp(r.c.hpp)} · jual ${h ? rp(h) : '-'}${r.p ? ' · untung ' + rp(r.p.profit) : ''}</div></div>`;
+  };
+  return `<div class="card" style="display:flex;gap:14px;align-items:center">
+    <div class="donut" style="background:${rows.length ? `conic-gradient(var(--green) 0 ${a}%, var(--gold) ${a}% ${b}%, var(--red) ${b}% 100%)` : '#eef1f4'}"><div><b style="font-size:17px">${rows.length}</b><span class="mute" style="font-size:10px">menu</span></div></div>
+    <div class="legend"><div><span><span class="dot" style="background:var(--green)"></span>Margin sehat</span><b>${cnt.ok}</b></div>
+    <div><span><span class="dot" style="background:var(--gold)"></span>Tipis (&lt; ${num(S.set.mA)}%)</span><b>${cnt.thin}</b></div>
+    <div><span><span class="dot" style="background:var(--red)"></span>Rugi / belum ada harga</span><b>${cnt.bad}</b></div></div></div>
+  <div class="grid">
+    <div class="stat"><span>Rata-rata HPP / porsi</span><b>${rp(avg(rows, r => r.c.hpp))}</b></div>
+    <div class="stat"><span>Rata-rata margin</span><b class="${priced.length ? cls(avg(priced, r => r.p.margin)) : ''}">${avg(priced, r => r.p.margin).toFixed(1).replace('.', ',')}%</b></div>
   </div>
-  <div class="card"><h3>Perlu dicek (margin &lt; ${num(S.set.mA)}%)</h3>
-    ${warn.length ? warn.map(menuLine).join('') : '<p class="mute">Semua menu di atas margin aman 👍</p>'}</div>
-  <div class="card"><h3>Semua menu</h3>${rows.length ? rows.map(menuLine).join('') : '<p class="mute">Belum ada menu.</p>'}</div>`;
+  <div class="card"><div style="display:flex;justify-content:space-between;align-items:center"><h3 style="margin:2px 0 4px">Semua menu</h3><span class="mute" style="font-size:12px">urut: margin terendah</span></div>
+    ${rows.length ? sorted.map(line).join('') : '<p class="mute">Belum ada menu. Tambahkan bahan dulu di tab Bahan, lalu buat menu.</p>'}</div>`;
 }
 
 function vMenu() {
@@ -261,6 +288,7 @@ function openMenu(id) {
   cur = m ? JSON.parse(JSON.stringify(m)) : { id: uid(), nama: '', yield: 1, harga: 0, items: [] };
   cur._new = !m; mode = 'menu';
   openSheet(`<h2>${cur._new ? 'Menu baru' : 'Edit menu'}</h2>
+    <div id="sum"></div>
     <label>Nama menu<input data-f="nama" value="${esc(cur.nama)}" placeholder="mis. Thai Tea"></label>
     <label>Satu resep ini jadi berapa porsi?<input type="number" inputmode="decimal" data-f="yield" value="${cur.yield}"></label>
     <h3>Komposisi untuk 1 resep</h3><div id="items"></div>
@@ -293,9 +321,15 @@ function renderResult() {
       <td>${fmtP(priceFor(c.hpp, ch.fee, S.set.mA))}</td><td><b>${fmtP(priceFor(c.hpp, ch.fee, S.set.mO))}</b></td></tr>
       ${p ? `<tr class="sub"><td colspan="4">Kalau dijual ${rp(h)} di sini → untung <b class="${cls(p.margin)}">${rp(p.profit)} (${p.margin.toFixed(1)}%)</b></td></tr>` : ''}`;
   }).join('');
-  document.getElementById('result').innerHTML = `<div class="hpp">
-    <div><span>Bahan / porsi</span><b>${rp(c.bahanP)}</b></div><div><span>Overhead ${num(S.set.oh)}%</span><b>${rp(c.oh)}</b></div>
-    <div><span>Kemasan / porsi</span><b>${rp(c.kemasanP)}</b></div><div class="tot"><span>HPP / porsi</span><b>${rp(c.hpp)}</b></div></div>
+  const p0 = h ? profit(h, c.hpp, baseFee()) : null, base = Math.max(h, c.hpp) || 1;
+  document.getElementById('sum').innerHTML = `<div class="sum">
+    <div style="display:flex;justify-content:space-between;align-items:flex-end;gap:8px">
+      <div><div class="lbl">HPP per porsi</div><div class="big">${rp(c.hpp)}</div></div>
+      ${p0 ? `<div style="text-align:right"><div class="lbl">Jual ${rp(h)} · untung</div><div style="font-size:18px;font-weight:800;color:${p0.profit < 0 ? '#ff9b8f' : 'var(--gold)'}">${rp(p0.profit)} (${p0.margin.toFixed(0)}%)</div></div>` : '<div class="lbl" style="text-align:right">Isi harga jual untuk<br>melihat untung</div>'}
+    </div>
+    <div class="sbar"><span style="width:${c.bahanP / base * 100}%;background:#8fb3dc"></span><span style="width:${c.oh / base * 100}%;background:#c9d6e6"></span><span style="width:${c.kemasanP / base * 100}%;background:var(--gold)"></span></div>
+    <div class="lbl" style="display:flex;gap:12px;flex-wrap:wrap"><span>Bahan ${rp(c.bahanP)}</span><span>Overhead ${rp(c.oh)}</span><span>Kemasan ${rp(c.kemasanP)}</span></div></div>`;
+  document.getElementById('result').innerHTML = `
     <h3>Rekomendasi harga jual</h3>
     <table class="tbl"><thead><tr><th>Channel</th><th>Impas</th><th>Aman ${num(S.set.mA)}%</th><th>Optimal ${num(S.set.mO)}%</th></tr></thead><tbody>${rows}</tbody></table>`;
 }
@@ -441,6 +475,7 @@ document.getElementById('fileIn').addEventListener('change', e => {
 });
 
 render();
+setTimeout(() => { const sp = document.getElementById('splash'); if (sp) { sp.classList.add('out'); setTimeout(() => sp.remove(), 400); } }, 650);
 </script>
 </body>
 </html>

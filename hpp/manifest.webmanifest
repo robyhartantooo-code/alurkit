@@ -1,13 +1,13 @@
 {
-  "name": "Hartom Kalkulator HPP",
-  "short_name": "HPP",
+  "name": "Hartom Costing",
+  "short_name": "Costing",
   "description": "Hitung HPP dan harga jual menu F&B, offline.",
   "id": "./",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
   "orientation": "portrait",
-  "background_color": "#f6f7f9",
+  "background_color": "#0e2a47",
   "theme_color": "#0e2a47",
   "lang": "id",
   "icons": [
