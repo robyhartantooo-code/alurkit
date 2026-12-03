@@ -43,7 +43,7 @@ input:focus,select:focus{outline:2px solid var(--pri);border-color:transparent}
 .search{margin:0 0 10px}
 nav{position:fixed;left:0;right:0;bottom:0;z-index:6;display:flex;background:#fff;border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom)}
 nav button{flex:1;border:0;background:none;padding:9px 0 10px;font:inherit;font-size:12px;color:var(--mute)}
-nav button i{display:flex;justify-content:center;height:24px;align-items:center;font-style:normal}
+nav button i{display:block;font-style:normal;font-size:19px}
 nav button.on{color:var(--pri);font-weight:700}
 #sheet{position:fixed;inset:0;z-index:10;background:rgba(0,0,0,.35);display:none;align-items:flex-end;justify-content:center}
 #sheet.open{display:flex}
@@ -108,10 +108,10 @@ header .hb{flex:1;min-width:0}header .add{height:36px;border:0;border-radius:10p
 <header><img class="logo" src="../icons/hartom-192.png" alt="Hartom"><div class="hb"><span class="brand">HARTOM COSTING</span><h1>HPP &amp; harga jual</h1></div><button class="add" data-act="new-menu">+ Menu</button></header>
 <main id="view"></main>
 <nav>
-  <button data-tab="dash"><i><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12A9 9 0 1 1 12 3v9z"/><path d="M15 3.5A9 9 0 0 1 20.5 9H15z"/></svg></i>Ringkasan</button>
-  <button data-tab="menu"><i><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11h18a9 9 0 0 1-18 0z"/><path d="M9 7c0-2 2-2 2-4M14 7c0-2 2-2 2-4"/></svg></i>Menu</button>
-  <button data-tab="bahan"><i><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 10h14l-1.6 10H6.6z"/><path d="M8 10l4-6 4 6M3 10h18"/></svg></i>Bahan</button>
-  <button data-tab="set"><i><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h9M17 6h3M4 12h3M11 12h9M4 18h11M19 18h1"/><circle cx="15" cy="6" r="2"/><circle cx="9" cy="12" r="2"/><circle cx="17" cy="18" r="2"/></svg></i>Pengaturan</button>
+  <button data-tab="dash"><i>📊</i>Ringkasan</button>
+  <button data-tab="menu"><i>🍜</i>Menu</button>
+  <button data-tab="bahan"><i>🧺</i>Bahan</button>
+  <button data-tab="set"><i>⚙️</i>Pengaturan</button>
 </nav>
 <div id="sheet"><div class="panel" id="panel"></div></div>
 <div id="toast"></div>
