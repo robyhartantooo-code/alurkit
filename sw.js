@@ -3,13 +3,13 @@
    Versi baru terlihat saat aplikasi dibuka berikutnya.
    PENTING: naikkan nomor CACHE setiap kali merilis perubahan. */
 // Awalan 'alurkit-' sengaja dipertahankan supaya cache lama tetap terhapus otomatis.
-const CACHE = 'alurkit-v10';
+const CACHE = 'alurkit-v11';
 const FILES = [
   './', './index.html', './pwa.js', './printer.js', './fonts/sora-800.woff2',
   './kasir/', './kasir/index.html', './kasir/manifest.webmanifest',
   './hpp/', './hpp/index.html', './hpp/manifest.webmanifest',
   './printer/', './printer/index.html',
-  './icons/hartom-192.png', './icons/kasir-192.png', './icons/kasir-512.png', './icons/hpp-192.png', './icons/hpp-512.png'
+  './icons/hartom-192.png', './icons/kasir-192.png', './icons/kasir-512.png', './icons/hpp-192.png', './icons/hpp-512.png', './icons/kasir-mask-192.png', './icons/kasir-mask-512.png', './icons/hpp-mask-192.png', './icons/hpp-mask-512.png', './icons/hartom-512.png'
 ];
 
 self.addEventListener('install', e => {
