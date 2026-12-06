@@ -104,7 +104,7 @@ header .hb{flex:1;min-width:0}header .add{height:36px;border:0;border-radius:10p
 </style>
 </head>
 <body>
-<div id="splash"><div class="c"><div class="ring"><img src="../icons/hartom-192.png" alt="Hartom"></div><div><div class="k">HARTOM</div><div class="w">Costing</div><div class="tg">Hitung HPP &amp; harga jual</div></div><div class="ld"><span></span></div></div><div class="ft">Data tersimpan di HP ini · v2.0</div></div>
+<div id="splash"><div class="c"><div class="ring"><img src="../icons/hartom-192.png" alt="Hartom"></div><div><div class="k">HARTOM</div><div class="w">Costing</div><div class="tg">Hitung HPP &amp; harga jual</div></div><div class="ld"><span></span></div></div><div class="ft">Data tersimpan di HP ini · v2.1</div></div>
 <header><img class="logo" src="../icons/hartom-192.png" alt="Hartom"><div class="hb"><span class="brand">HARTOM COSTING</span><h1>HPP &amp; harga jual</h1></div><button class="add" data-act="new-menu">+ Menu</button></header>
 <main id="view"></main>
 <nav>
@@ -336,7 +336,7 @@ function openMenu(id) {
     <label>Satu resep ini jadi berapa porsi?<input type="number" inputmode="decimal" data-f="yield" value="${cur.yield}"></label>
     <h3>Komposisi untuk 1 resep</h3><div id="items"></div>
     <button class="btn ghost block" data-act="add-item">+ Tambah bahan / kemasan</button>
-    <label>Harga jual saya (${esc(S.set.ch[0] ? S.set.ch[0].nama : 'langsung')})<input type="number" inputmode="numeric" data-f="harga" value="${num(cur.harga) || ''}" placeholder="opsional"></label>
+    <label>Harga jual saya (${esc(S.set.ch[0] ? S.set.ch[0].nama : 'langsung')})<input type="text" inputmode="numeric" data-rp="1" data-f="harga" value="${num(cur.harga) ? Math.round(num(cur.harga)).toLocaleString('id-ID') : ''}" placeholder="opsional"></label>
     <div id="result"></div>
     <div class="actions">${cur._new ? '' : '<button class="btn danger" data-act="del-menu">Hapus</button>'}
       <button class="btn ghost" data-act="close">Batal</button><button class="btn" data-act="save-menu">Simpan</button></div>`);
@@ -385,7 +385,7 @@ function openBahan(id) {
     <label>Nama<input data-f="nama" value="${esc(cur.nama)}" placeholder="mis. Gula pasir"></label>
     <label>Jenis<select data-f="kat"><option value="bahan" ${cur.kat === 'bahan' ? 'selected' : ''}>Bahan baku (kena overhead)</option>
       <option value="kemasan" ${cur.kat === 'kemasan' ? 'selected' : ''}>Kemasan (tanpa overhead)</option></select></label>
-    <label>Harga beli (Rp)<input type="number" inputmode="numeric" data-f="harga" value="${cur.harga || ''}"></label>
+    <label>Harga beli (Rp)<input type="text" inputmode="numeric" data-rp="1" data-f="harga" value="${num(cur.harga) ? Math.round(num(cur.harga)).toLocaleString('id-ID') : ''}"></label>
     <label>Isi / jumlah yang didapat<input type="number" inputmode="decimal" data-f="qty" value="${cur.qty}"></label>
     <label>Satuan (dipakai juga di resep)<input data-f="sat" value="${esc(cur.sat)}" placeholder="gr, ml, pcs, butir"></label>
     <div class="unit" id="bunit"></div>
@@ -404,6 +404,14 @@ function refreshIco() {
   w.innerHTML = icoPicker(cur.ico, guessIco(cur.nama, mode === 'menu' ? 'menu' : cur.kat));
 }
 /* ===== Utilitas ===== */
+function fmtRp(el) {
+  const raw = el.value, d = raw.replace(/\D/g, '').replace(/^0+(?=\d)/, '');
+  const pos = raw.slice(0, el.selectionStart || 0).replace(/\D/g, '').length;
+  const v = d ? Number(d).toLocaleString('id-ID') : '';
+  if (v === raw) return; el.value = v;
+  let k = 0, p = 0; while (p < v.length && k < pos) { if (/\d/.test(v[p])) k++; p++; }
+  try { el.setSelectionRange(p, p); } catch (e) {}
+}
 let tt;
 function toast(msg) { const t = document.getElementById('toast'); t.textContent = msg; t.classList.add('on'); clearTimeout(tt); tt = setTimeout(() => t.classList.remove('on'), 2600); }
 function download(text, name, type) {
@@ -489,7 +497,8 @@ document.addEventListener('click', e => {
 
 document.addEventListener('input', e => {
   const el = e.target, d = el.dataset;
-  const val = el.type === 'number' ? num(el.value) : el.value;
+  if (d.rp) fmtRp(el);                    // format ribuan saat mengetik (100000 → 100.000)
+  const val = d.rp ? (parseInt(el.value.replace(/\D/g, ''), 10) || 0) : el.type === 'number' ? num(el.value) : el.value;
   if (d.f && cur) {                       // field di sheet editor
     cur[d.f] = val;
     if (mode === 'menu') renderResult(); else if (mode === 'bahan') renderUnit();

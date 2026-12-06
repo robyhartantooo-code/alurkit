@@ -108,7 +108,7 @@ th{color:var(--muted);font-weight:600}
 </style>
 </head>
 <body>
-<div id="splash"><div class="c"><div class="ring"><img src="../icons/hartom-192.png" alt="Hartom"></div><div><div class="k">HARTOM</div><div class="w">POS</div><div class="tg">Kasir untuk usaha kecil</div></div><div class="ld"><span></span></div></div><div class="ft">Data tersimpan di HP ini · v2.0</div></div>
+<div id="splash"><div class="c"><div class="ring"><img src="../icons/hartom-192.png" alt="Hartom"></div><div><div class="k">HARTOM</div><div class="w">POS</div><div class="tg">Kasir untuk usaha kecil</div></div><div class="ld"><span></span></div></div><div class="ft">Data tersimpan di HP ini · v2.1</div></div>
 <header>
   <div class="hrow">
   <img class="logo" src="../icons/hartom-192.png" alt="Hartom">
@@ -197,7 +197,8 @@ save();
 
 /* ===== State UI ===== */
 let katF = 'Semua', cartOpen = false, mnFoto = null;
-let tab = 'kasir', cart = {}, cartNote = '', pf = 'aktif', rekapSid = null;
+let tab = 'kasir', cart = [], cartNote = '', // cart: [{id, q, note}] — satu baris per menu+catatan
+    pf = 'aktif', rekapSid = null;
 let pendingConfirm = null, pendingNum = null, pendingPin = null, pendingPlan = null;
 
 /* ===== Mode pemilik (PIN) =====
@@ -414,9 +415,18 @@ function hitung(s){
 }
 
 /* ===== UI dasar ===== */
+/* Format ribuan saat mengetik (mis. 100000 → 100.000) di semua isian angka */
+function fmtRp(el, keepCaret){
+  const raw = el.value, d = raw.replace(/\D/g, '').replace(/^0+(?=\d)/, '');
+  const pos = keepCaret ? raw.slice(0, el.selectionStart || 0).replace(/\D/g, '').length : 0;
+  const v = d ? Number(d).toLocaleString('id-ID') : '';
+  if(v === raw) return; el.value = v;
+  if(keepCaret){ let k = 0, p = 0; while(p < v.length && k < pos){ if(/\d/.test(v[p])) k++; p++; } try{ el.setSelectionRange(p, p); }catch(e){} }
+}
+const fmtAll = root => (root || document).querySelectorAll('input[inputmode="numeric"]:not([type=password])').forEach(el => el.value && fmtRp(el));
 function toast(m){ const t=$('#toast'); t.textContent=m; t.classList.add('on'); clearTimeout(toast._t); toast._t=setTimeout(()=>t.classList.remove('on'),2300); }
 function openModal(h, focus){
-  const m=$('#modal'); m.innerHTML='<div class="sheet">'+h+'</div>'; m.classList.remove('hidden');
+  const m=$('#modal'); m.innerHTML='<div class="sheet">'+h+'</div>'; m.classList.remove('hidden'); fmtAll(m);
   if(focus) setTimeout(()=>{ const i=m.querySelector('input'); if(i) i.focus(); }, 60);
 }
 function closeModal(){ cartOpen = false; const m=$('#modal'); m.classList.add('hidden'); m.innerHTML=''; }
@@ -447,7 +457,7 @@ function render(){
   $('#nav').innerHTML = tabs.map(([k,i,l]) => `<button class="${tab===k?'on':''}" data-act="tab" data-t="${k}"><b>${i}</b>${l}${k==='pesanan'&&aktifCount?`<span class="nb">${aktifCount}</span>`:''}</button>`).join('');
   const V = {kasir:vKasir, pesanan:vPesanan, stok:vStok, biaya:vBiaya, rekap:vRekap, set:vSet};
   $('#app').innerHTML = V[tab]();
-  renderCart(); prUpdBtn();
+  renderCart(); prUpdBtn(); fmtAll($('#app'));
   if(tab === 'set' && PR && prSet().logo){ const c = $('#logo-prev'); if(c) PR.drawLogo(c, prSet().logo); }
   if(tab === 'biaya') updKatInfo();
   if(tab === 'rekap') updSelisih();
@@ -475,7 +485,7 @@ function vKasir(){
   if(katF !== 'Semua' && !kats.includes(katF)) katF = 'Semua';
   let h = storageWarn() + `<div class="katbar">${['Semua', ...kats].map(k => `<button class="${k===katF?'on':''}" data-act="katf" data-v="${esc(k)}">${esc(k)}</button>`).join('')}</div><div class="grid">`;
   for(const m of menus.filter(x => katF === 'Semua' || (x.kat||'Lainnya') === katF)){
-    const ss = sisa(s, m.id), inCart = cart[m.id] || 0, left = ss - inCart;
+    const ss = sisa(s, m.id), inCart = cartQty(m.id), left = ss - inCart;
     const [bg, ink] = katTint(m.kat || 'Lainnya');
     h += `<button class="mbtn ${left<=0?'habis':''} ${inCart?'inc':''}" data-act="add" data-id="${m.id}">
       ${inCart?`<span class="q">${inCart}</span>`:''}
@@ -491,16 +501,25 @@ function katTint(k){ let h = 0; for(const c of k) h = (h * 31 + c.charCodeAt(0))
 function cartSheet(){
   const items = cartItems();
   return `<div class="row" style="justify-content:space-between"><h2 style="margin:0">Pesanan</h2><button class="btn sec sm" style="flex:0" data-act="close">Tutup</button></div>` +
-    items.map(({m,q}) => `<div class="line"><span style="flex:1;font-size:14px">${esc(m.nama)}</span>
-    <span class="qtyc"><button data-act="dec" data-id="${m.id}">−</button><b>${q}</b><button data-act="add" data-id="${m.id}">+</button></span>
-    <span style="width:84px;text-align:right">${rp(m.harga*q)}</span></div>`).join('') +
-    `<input id="cnote" placeholder="Catatan (mis. pedas level 2, tanpa udang)" value="${esc(cartNote)}" style="margin:6px 0">
+    items.map(({m,q,note,i}) => `<div style="border-bottom:1px solid var(--line);padding:6px 0">
+    <div class="line"><span style="flex:1;font-size:14px">${esc(m.nama)}</span>
+    <span class="qtyc"><button data-act="decl" data-i="${i}" aria-label="Kurangi">−</button><b>${q}</b><button data-act="addl" data-i="${i}" aria-label="Tambah">+</button></span>
+    <span style="width:84px;text-align:right">${rp(m.harga*q)}</span></div>
+    <div class="row" style="gap:6px"><input data-lnote="${i}" placeholder="Catatan item, mis. pedas level 2" value="${esc(note)}" style="padding:8px;font-size:14px">
+    ${q > 1 ? `<button class="btn sec sm" style="flex:0 0 auto;white-space:nowrap" data-act="split" data-i="${i}">Pisah 1</button>` : ''}</div></div>`).join('') +
+    `<p class="muted" style="margin-top:6px">Item sama dengan permintaan beda? Tekan <b>Pisah 1</b>, lalu isi catatan masing-masing.</p>
+    <input id="cnote" placeholder="Catatan pesanan (opsional), mis. dibungkus terpisah" value="${esc(cartNote)}" style="margin:6px 0">
     <div class="line tot"><span>Total</span><span style="font-size:18px">${rp(cartTotal())}</span></div>
     <div class="row" style="margin-top:8px"><button class="btn sec" data-act="clear" style="flex:.6">Hapus</button>
     <button class="btn" data-act="pay" data-m="tunai">💵 Tunai</button><button class="btn" data-act="pay" data-m="qris">📱 QRIS</button></div>`;
 }
 function cartItems(){
-  return Object.entries(cart).filter(([,q]) => q > 0).map(([id,q]) => { const m = menuById(id); return m ? {m,q} : null; }).filter(Boolean);
+  return cart.map((l, i) => ({m:menuById(l.id), q:l.q, note:l.note || '', i})).filter(x => x.m && x.q > 0);
+}
+const cartQty = id => sum(cart.filter(l => l.id === id), l => l.q);
+function cartAdd(id){ // dari kartu menu: tambah ke baris tanpa catatan, atau buat baris baru
+  const l = cart.find(x => x.id === id && !x.note);
+  if(l) l.q++; else cart.push({id, q:1, note:''});
 }
 const cartTotal = () => sum(cartItems(), x => x.m.harga * x.q);
 function renderCart(){
@@ -541,15 +560,15 @@ function updKembali(){
 function simpanOrder(metode){
   const s = sesiAktif(), items = cartItems();
   if(!s || !items.length) return;
-  for(const {m,q} of items) if(sisa(s, m.id) < q){ toast('Stok ' + m.nama + ' tidak cukup'); return; }
+  for(const {m} of items) if(sisa(s, m.id) < cartQty(m.id)){ toast('Stok ' + m.nama + ' tidak cukup'); return; }
   const total = cartTotal();
   let bayar = total, kembali = 0;
   if(metode === 'tunai'){ bayar = num($('#py-uang').value); if(bayar < total){ toast('Uang kurang'); return; } kembali = bayar - total; }
   const o = {id:uid(), sesiId:s.id, no:s.nextNo++, waktu:Date.now(),
-    items: items.map(({m,q}) => ({menuId:m.id, nama:m.nama, harga:m.harga, hpp:m.hpp, qty:q})), // snapshot harga & HPP saat jual
+    items: items.map(({m,q,note}) => Object.assign({menuId:m.id, nama:m.nama, harga:m.harga, hpp:m.hpp, qty:q}, note.trim() ? {note:note.trim()} : {})), // snapshot harga & HPP saat jual
     total, metode, bayar, kembali, catatan:cartNote.trim(), status:'proses'};
   S.orders.push(o); save();
-  cart = {}; cartNote = '';
+  cart = []; cartNote = '';
   render(); suksesModal(o);
   if(prSet().auto) cetak(o); // cetak otomatis (hanya kalau printer sudah tersambung)
 }
@@ -614,7 +633,7 @@ function prCard(){
 if(PR){ PR.config(prSet()); PR.onChange(prUpdBtn); }
 function struk(o){
   const L = ['*' + (S.settings.nama || 'Kasir') + '*', 'No. Antrean: *' + o.no + '*', tgl(o.waktu) + ' ' + jam(o.waktu), '--------------------'];
-  for(const it of o.items) L.push(it.qty + 'x ' + it.nama + ' — ' + rp(it.qty * it.harga));
+  for(const it of o.items){ L.push(it.qty + 'x ' + it.nama + ' — ' + rp(it.qty * it.harga)); if(it.note) L.push('   ↳ ' + it.note); }
   if(o.catatan) L.push('Catatan: ' + o.catatan);
   L.push('--------------------', '*Total: ' + rp(o.total) + '*');
   if(o.metode === 'tunai'){ L.push('Tunai: ' + rp(o.bayar), 'Kembali: ' + rp(o.kembali)); } else L.push('Bayar: QRIS');
@@ -644,7 +663,7 @@ function vPesanan(){
     h += `<div class="card"><div class="row" style="align-items:flex-start">
       <div style="flex:0 0 70px"><div style="font-size:30px;font-weight:800;color:var(--acc)">#${o.no}</div><span class="badge b-${o.status}">${LBL[o.status]}</span></div>
       <div><div class="muted">${jam(o.waktu)} · ${o.metode.toUpperCase()} · ${rp(o.total)}</div>
-      ${o.items.map(it => `<div>${it.qty}× ${esc(it.nama)}</div>`).join('')}
+      ${o.items.map(it => `<div>${it.qty}× ${esc(it.nama)}${it.note ? `<div class="muted" style="padding-left:14px">↳ ${esc(it.note)}</div>` : ''}</div>`).join('')}
       ${o.catatan?`<div class="muted">📝 ${esc(o.catatan)}</div>`:''}</div></div>
       <div class="row" style="margin-top:10px;flex-wrap:wrap">
       ${o.status==='proses'?`<button class="btn ok sm" data-act="st" data-id="${o.id}" data-s="siap">Siap</button>`:''}
@@ -778,7 +797,7 @@ function vSet(){
   <div class="row" style="margin-top:8px"><button class="btn sec" data-act="backup">Ekspor backup</button><button class="btn sec" data-act="restore">Pulihkan</button></div>
   <input type="file" id="restore-file" accept=".json,application/json" class="hidden"></div>
   <div class="card"><h3>Zona bahaya</h3><button class="btn bad" style="width:100%" data-act="reset">Hapus semua data</button></div>
-  <p class="muted" style="text-align:center">Hartom POS v2.0</p>`;
+  <p class="muted" style="text-align:center">Hartom POS v2.1</p>`;
 }
 function menuModal(id){
   const m = id ? menuById(id) : {nama:'', harga:'', hpp:'', kat:'Makanan', aktif:true};
@@ -831,9 +850,9 @@ function dl(name, content, type){
 }
 const fname = s => s.nama.replace(/[^\w\-]+/g, '_').slice(0, 40);
 function exportTrx(s){
-  const rows = [['Jenis','Sesi','Tanggal','No','Jam','Status','Metode','Menu','Qty','Harga','Subtotal','HPP per porsi','HPP total','Catatan']];
+  const rows = [['Jenis','Sesi','Tanggal','No','Jam','Status','Metode','Menu','Qty','Harga','Subtotal','HPP per porsi','HPP total','Catatan','Catatan item']];
   for(const o of S.orders.filter(x => x.sesiId === s.id).sort((a,b) => a.no-b.no))
-    for(const it of o.items) rows.push([jenisOf(s.jenis).s, s.nama, tgl(o.waktu), o.no, jam(o.waktu), LBL[o.status], o.metode, it.nama, it.qty, it.harga, it.harga*it.qty, it.hpp, it.hpp*it.qty, o.catatan]);
+    for(const it of o.items) rows.push([jenisOf(s.jenis).s, s.nama, tgl(o.waktu), o.no, jam(o.waktu), LBL[o.status], o.metode, it.nama, it.qty, it.harga, it.harga*it.qty, it.hpp, it.hpp*it.qty, o.catatan, it.note || '']);
   for(const w of (s.wasteLog||[])) rows.push([jenisOf(s.jenis).s, s.nama, tgl(w.waktu), '', jam(w.waktu), 'Rusak/sisa', '', w.nama, w.qty, 0, 0, w.hpp, w.hpp*w.qty, w.ket||'']);
   dl('transaksi_' + fname(s) + '.csv', csv(rows), 'text/csv;charset=utf-8');
 }
@@ -850,7 +869,7 @@ function doRestore(file){
     try{
       const d = JSON.parse(fr.result);
       if(!d || !Array.isArray(d.menu) || !Array.isArray(d.sesi) || !Array.isArray(d.orders)) throw 0;
-      ask('Pulihkan backup ini? Data di HP sekarang akan <b>diganti</b>.', 'Pulihkan', () => { S = d; save(); cart = {}; rekapSid = null; toast('Backup dipulihkan'); render(); }, true);
+      ask('Pulihkan backup ini? Data di HP sekarang akan <b>diganti</b>.', 'Pulihkan', () => { S = d; save(); cart = []; rekapSid = null; toast('Backup dipulihkan'); render(); }, true);
     }catch(e){ toast('File backup tidak valid'); }
   };
   fr.readAsText(file);
@@ -966,17 +985,19 @@ document.addEventListener('click', e => {
     }
     case 'add': {
       if(!s) break;
-      if(sisa(s, id) - (cart[id]||0) <= 0){ toast('Stok habis'); break; }
-      cart[id] = (cart[id]||0) + 1; render(); break;
+      if(sisa(s, id) - cartQty(id) <= 0){ toast('Stok habis'); break; }
+      cartAdd(id); render(); break;
     }
-    case 'dec': cart[id] = (cart[id]||0) - 1; if(cart[id] <= 0) delete cart[id]; render(); break;
-    case 'clear': cart = {}; cartNote = ''; render(); break;
+    case 'addl': { const l = cart[+el.dataset.i]; if(!l) break; if(sisa(s, l.id) - cartQty(l.id) <= 0){ toast('Stok habis'); break; } l.q++; render(); break; }
+    case 'decl': { const l = cart[+el.dataset.i]; if(!l) break; l.q--; if(l.q <= 0) cart.splice(+el.dataset.i, 1); render(); break; }
+    case 'split': { const i = +el.dataset.i, l = cart[i]; if(!l || l.q < 2) break; l.q--; cart.splice(i + 1, 0, {id:l.id, q:1, note:''}); render(); break; }
+    case 'clear': cart = []; cartNote = ''; render(); break;
     case 'pay': cartOpen = false; payModal(el.dataset.m); break;
     case 'cartopen': cartOpen = true; openModal(cartSheet()); break;
     case 'katf': katF = el.dataset.v; render(); break;
     case 'mnfoto': $('#mn-foto').click(); break;
     case 'mnfotodel': mnFoto = null; updFotoBox(); break;
-    case 'cashquick': $('#py-uang').value = el.dataset.v; updKembali(); break;
+    case 'cashquick': $('#py-uang').value = el.dataset.v; fmtRp($('#py-uang')); updKembali(); break;
     case 'simpan': simpanOrder(el.dataset.m); break;
     case 'wa': { const o = S.orders.find(x => x.id === id); const w = $('#wa-no'); if(o) kirimWA(o, w ? w.value : ''); break; }
     case 'pf': pf = el.dataset.v; render(); break;
@@ -1036,15 +1057,17 @@ document.addEventListener('click', e => {
       else { const m = Object.assign({id:uid()}, data); S.menu.push(m); logChange(m, null, 'manual'); }
       save(); closeModal(); toast(hpp >= harga ? '⚠️ HPP ≥ harga jual — cek lagi' : 'Menu disimpan'); render(); break;
     }
-    case 'delmenu': ask('Hapus menu ini? Riwayat transaksi lama tetap tersimpan.', 'Hapus', () => { S.menu = S.menu.filter(m => m.id !== id); delete cart[id]; save(); render(); }, true); break;
+    case 'delmenu': ask('Hapus menu ini? Riwayat transaksi lama tetap tersimpan.', 'Hapus', () => { S.menu = S.menu.filter(m => m.id !== id); cart = cart.filter(l => l.id !== id); save(); render(); }, true); break;
     case 'backup': backup(); break;
     case 'restore': $('#restore-file').click(); break;
-    case 'reset': ask('Hapus <b>semua</b> data (menu, sesi, transaksi, biaya)? Tidak bisa dibatalkan. Ekspor backup dulu kalau perlu.', 'Hapus semua', () => { S = fresh(); save(); cart = {}; rekapSid = null; tab = 'kasir'; toast('Data direset'); render(); }, true); break;
+    case 'reset': ask('Hapus <b>semua</b> data (menu, sesi, transaksi, biaya)? Tidak bisa dibatalkan. Ekspor backup dulu kalau perlu.', 'Hapus semua', () => { S = fresh(); save(); cart = []; rekapSid = null; tab = 'kasir'; toast('Data direset'); render(); }, true); break;
   }
 });
 document.addEventListener('input', e => {
   const t = e.target;
+  if(t.matches('input[inputmode="numeric"]:not([type=password])')) fmtRp(t, true);
   if(t.id === 'cnote') cartNote = t.value;
+  else if(t.dataset.lnote !== undefined){ const l = cart[+t.dataset.lnote]; if(l) l.note = t.value; }
   else if(t.id === 'bs-nama') delete t.dataset.auto;
   else if(t.id === 'py-uang') updKembali();
   else if(t.id === 'rk-fisik') updSelisih();

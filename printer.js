@@ -148,7 +148,7 @@
     e.line(waktu(o.waktu));
     if (opt.ulang) e.line('(cetak ulang)');
     e.hr().line('No. Antrean').bold(true).size(3, 3).line(String(o.no)).size(1, 1).bold(false).align(0).hr();
-    for (const it of o.items) { e.wrapped(it.nama); e.lr('  ' + it.qty + ' x ' + rp(it.harga), rp(it.qty * it.harga)); }
+    for (const it of o.items) { e.wrapped(it.nama); e.lr('  ' + it.qty + ' x ' + rp(it.harga), rp(it.qty * it.harga)); if (it.note) e.wrapped('  * ' + it.note); }
     if (o.catatan) e.wrapped('Catatan: ' + o.catatan);
     e.hr().bold(true).size(1, 2).lr('TOTAL', rp(o.total)).size(1, 1).bold(false);
     if (o.metode === 'tunai') e.lr('Tunai', rp(o.bayar)).lr('Kembali', rp(o.kembali)); else e.lr('Bayar', 'QRIS');
@@ -163,7 +163,7 @@
   api.kitchen = function (o) {
     const e = Esc().init().align(1).bold(true).line('TIKET DAPUR').size(3, 3).line('#' + o.no).size(1, 1).bold(false)
       .line(waktu(o.waktu)).align(0).hr();
-    for (const it of o.items) { e.bold(true).size(1, 2); wrap(it.qty + 'x ' + it.nama, COLS).forEach(l => e.line(l)); e.size(1, 1).bold(false); }
+    for (const it of o.items) { e.bold(true).size(1, 2); wrap(it.qty + 'x ' + it.nama, COLS).forEach(l => e.line(l)); e.size(1, 1); if (it.note) wrap('  > ' + it.note, COLS).forEach(l => e.line(l)); e.bold(false); }
     if (o.catatan) { e.hr().bold(true); e.wrapped('CATATAN: ' + o.catatan); e.bold(false); }
     e.hr().feed(4);
     return e.bytes();
