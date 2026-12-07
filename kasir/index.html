@@ -13,6 +13,7 @@
 <meta name="apple-mobile-web-app-title" content="Hartom POS">
 <script src="../pwa.js" defer></script>
 <script src="../printer.js"></script>
+<script src="../lisensi.js"></script>
 
 <style>
 :root{--bg:#f6f7f9;--card:#fff;--ink:#14202e;--muted:#5f6b7a;--line:#e3e7ec;--acc:#0e2a47;--acc2:#eaf0f7;--gold:#f2a93b;--ok:#15803d;--bad:#b91c1c;--r:12px}
@@ -98,6 +99,8 @@ th{color:var(--muted);font-weight:600}
 .chips{display:flex;gap:6px;margin:8px 0;flex-wrap:wrap}
 .chip{border:1px solid var(--line);background:#fff;border-radius:999px;padding:7px 12px;font:inherit;font-size:13px;color:var(--ink)}
 .chip.on{background:var(--acc);color:#fff;border-color:var(--acc)}
+.demobar{background:#fff7e6;border:1px solid #f2a93b;color:#7a4b00;border-radius:10px;padding:8px 10px;font-size:13px;margin-bottom:10px;display:flex;gap:8px;align-items:center;justify-content:space-between}
+.demobar button{border:0;background:#f2a93b;color:#0e2a47;font:inherit;font-weight:700;border-radius:8px;padding:6px 10px;white-space:nowrap}
 .line{display:flex;justify-content:space-between;align-items:center;padding:4px 0;gap:8px}
 .line.tot{font-weight:700;border-top:1px dashed var(--line);margin-top:4px;padding-top:8px}
 .line.sub{color:var(--muted);font-size:13px}
@@ -108,7 +111,7 @@ th{color:var(--muted);font-weight:600}
 </style>
 </head>
 <body>
-<div id="splash"><div class="c"><div class="ring"><img src="../icons/hartom-192.png" alt="Hartom"></div><div><div class="k">HARTOM</div><div class="w">POS</div><div class="tg">Kasir untuk usaha kecil</div></div><div class="ld"><span></span></div></div><div class="ft">Data tersimpan di HP ini · v2.1</div></div>
+<div id="splash"><div class="c"><div class="ring"><img src="../icons/hartom-192.png" alt="Hartom"></div><div><div class="k">HARTOM</div><div class="w">POS</div><div class="tg">Kasir untuk usaha kecil</div></div><div class="ld"><span></span></div></div><div class="ft">Data tersimpan di HP ini · v2.2</div></div>
 <header>
   <div class="hrow">
   <img class="logo" src="../icons/hartom-192.png" alt="Hartom">
@@ -196,7 +199,7 @@ S.sesi.forEach(x => { if(!x.jenis) x.jenis = 'bazar'; }); // migrasi: sesi lama 
 save();
 
 /* ===== State UI ===== */
-let katF = 'Semua', cartOpen = false, mnFoto = null;
+let katF = 'Semua', cartOpen = false, mnFoto = null, byLaci = null; // byLaci: wajib dipilih tiap catat biaya
 let tab = 'kasir', cart = [], cartNote = '', // cart: [{id, q, note}] — satu baris per menu+catatan
     pf = 'aktif', rekapSid = null;
 let pendingConfirm = null, pendingNum = null, pendingPin = null, pendingPlan = null;
@@ -229,6 +232,25 @@ function pinModal(onOk){
   <input id="pin-in" type="password" inputmode="numeric" maxlength="8" autocomplete="off" style="font-size:22px;letter-spacing:6px;text-align:center;margin-top:8px">
   <div class="row" style="margin-top:12px"><button class="btn sec" data-act="close">Batal</button><button class="btn" data-act="pinok">Masuk</button></div>
   <p style="margin-top:14px;text-align:center"><button class="chip" data-act="lupapin">Lupa PIN?</button></p>`, true);
+}
+/* Kode pemulihan PIN: 8 karakter, hanya ditampilkan sekali; yang disimpan hanya hash-nya. */
+const REC_AB = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; // tanpa 0/O/1/I supaya tidak salah baca
+const recNorm = c => String(c || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
+async function makeRec(){
+  const r = crypto.getRandomValues(new Uint8Array(8)), c = [...r].map(b => REC_AB[b % REC_AB.length]).join('');
+  S.settings.recSalt = uid(); S.settings.recHash = await hashPin(c, S.settings.recSalt); save();
+  return c.slice(0, 4) + '-' + c.slice(4);
+}
+function recModal(code){
+  openModal(`<h2>Kode pemulihan PIN</h2><p class="muted">Catat atau foto kode ini dan simpan di luar HP kasir. Dipakai kalau lupa PIN (juga untuk membuka Hartom Costing). <b>Kode hanya ditampilkan sekali.</b></p>
+  <div class="big" style="font-size:34px;letter-spacing:4px;margin:14px 0">${code}</div>
+  <button class="btn" style="width:100%" data-act="close">Sudah saya catat</button>`);
+}
+function lupaModal(){
+  openModal(`<h2>Lupa PIN</h2><p class="muted">Masukkan kode pemulihan 8 karakter yang muncul saat PIN dipasang.</p>
+  <input id="rec-in" autocomplete="off" autocapitalize="characters" placeholder="XXXX-XXXX" style="font-size:22px;letter-spacing:4px;text-align:center;margin-top:8px">
+  <div class="row" style="margin-top:12px"><button class="btn sec" data-act="close">Batal</button><button class="btn" data-act="recok">Pakai kode</button></div>
+  <p style="margin-top:14px;text-align:center"><button class="chip" data-act="lupareset">Tidak punya kode? Reset PIN &amp; hapus HPP</button></p>`, true);
 }
 function setPinModal(){
   openModal(`<h2>${pinSet()?'Ubah':'Pasang'} PIN pemilik</h2><p class="muted">4–8 angka. Jangan beri tahu pegawai kasir.</p>
@@ -446,6 +468,113 @@ function numModal(title, desc, fn){
 const noSesi = () => `<div class="card"><h2>Belum ada sesi aktif</h2><p class="muted">Buka sesi dulu di tab Kasir.</p></div>`;
 const storageWarn = () => storageOk ? '' : `<div class="warnbox">⚠️ Penyimpanan browser tidak tersedia. Data bisa hilang kalau halaman ditutup — ekspor backup di ⚙️ sebelum menutup.</div>`;
 
+/* ===== Lisensi & Mode Demo (modul ../lisensi.js) ===== */
+const LIC = window.HartomLic || null, DEMO_TRX = LIC ? LIC.DEMO_TRX : 20;
+let lic = null, licHabis = false, licCek = !!S.settings.lisensi; // licCek: sedang diperiksa (hindari kedip banner demo)
+const demo = () => !lic && !licCek;
+async function cekLisensi(){
+  const d = S.settings.lisensi && LIC ? await LIC.verify(S.settings.lisensi) : null;
+  licHabis = !!(d && d.habis); lic = d && !d.habis ? d : null; licCek = false;
+  if(lic && S.settings.nama !== lic.t){ S.settings.nama = lic.t; save(); }
+  render();
+}
+const dayOf = ts => { const d = new Date(ts); return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate()); };
+const trxHariIni = () => S.orders.filter(o => dayOf(o.waktu) === today()).length;
+function demoPenuh(){
+  if(!demo() || trxHariIni() < DEMO_TRX) return false;
+  openModal(`<h2>Batas versi demo</h2><p class="muted">Versi demo dibatasi <b>${DEMO_TRX} transaksi per hari</b>. Untuk transaksi tanpa batas, aktifkan kode lisensi di ⚙️ Pengaturan.</p>
+  <button class="btn" style="width:100%;margin-top:14px" data-act="close">OK</button>`);
+  return true;
+}
+const demoBar = () => `<div class="demobar"><span><b>Versi demo</b> · ${Math.min(trxHariIni(), DEMO_TRX)}/${DEMO_TRX} transaksi hari ini</span><button data-act="tab" data-t="set">Aktifkan</button></div>`;
+function licCard(){
+  if(lic) return `<div class="card"><h3>Lisensi</h3><p>✔ Aktif untuk <b>${esc(lic.t)}</b></p><p class="muted">No. ${esc(lic.n || '-')} · terbit ${esc(lic.i || '-')}${lic.e ? ' · berlaku s.d. ' + esc(lic.e) : ' · tanpa batas waktu'}. Nama usaha di struk mengikuti lisensi.</p></div>`;
+  return `<div class="card"><h3>Lisensi</h3>
+  ${licHabis ? '<div class="warnbox">Masa berlaku lisensi sudah habis — aplikasi kembali ke versi demo.</div>' : ''}
+  <p class="muted">Versi demo: maks ${DEMO_TRX} transaksi per hari dan struk bertanda DEMO. Tempel kode lisensi dari Hartom di bawah ini.</p>
+  <input id="lic-in" autocomplete="off" placeholder="HTM-..." style="margin-top:8px">
+  <button class="btn" style="width:100%;margin-top:8px" data-act="licsave">Aktifkan lisensi</button></div>`;
+}
+
+/* ===== WhatsApp pemilik & berbagi file ===== */
+const waNo = no => { let n = String(no || '').replace(/[^\d]/g, ''); if(n.startsWith('0')) n = '62' + n.slice(1); return n; };
+function bukaWA(no, text){ // pakai <a> biasa (lebih andal daripada window.open di browser HP)
+  const a = document.createElement('a');
+  a.href = 'https://wa.me/' + waNo(no) + '?text=' + encodeURIComponent(text);
+  a.target = '_blank'; a.rel = 'noopener';
+  document.body.appendChild(a); a.click(); a.remove();
+}
+function lapBuka(x){
+  return ['🟢 *Sesi dibuka* — ' + (S.settings.nama || 'Kasir'), x.nama, tgl(x.dibuka) + ' ' + jam(x.dibuka), 'Kas awal: ' + rp(x.kasAwal)].join('\n');
+}
+function lapTutup(x){
+  const r = hitung(x), sel = (x.kasFisik || 0) - r.kasSeharusnya;
+  const L = ['🔴 *Sesi ditutup* — ' + (S.settings.nama || 'Kasir'), x.nama, tgl(x.ditutup || Date.now()) + ' ' + jam(x.ditutup || Date.now()), '',
+    'Transaksi: ' + r.trx, 'Omzet: *' + rp(r.omzet) + '*', '  Tunai: ' + rp(r.tunai), '  QRIS: ' + rp(r.qris), '',
+    'Kas awal: ' + rp(x.kasAwal), 'Biaya dari laci: ' + rp(r.biayaLaci), 'Kas seharusnya: ' + rp(r.kasSeharusnya), 'Kas fisik: ' + rp(x.kasFisik),
+    'Selisih: ' + (sel === 0 ? 'pas ✔' : (sel > 0 ? 'lebih ' : 'kurang ') + rp(Math.abs(sel)))];
+  if(canCost()) L.push('', 'Laba kotor: ' + rp(r.labaKotor), 'Laba bersih: *' + rp(r.labaBersih) + '*');
+  return L.join('\n');
+}
+async function shareFile(name, text){ // Android: langsung ke Google Drive/WA; kalau tidak bisa, unduh biasa
+  const opts = [new File([text], name, {type:'application/json'}), new File([text], name.replace(/\.json$/, '.txt'), {type:'text/plain'})];
+  const f = navigator.canShare ? opts.find(x => { try{ return navigator.canShare({files:[x]}); }catch(e){ return false; } }) : null;
+  if(f){ try{ await navigator.share({files:[f], title:name}); return; }catch(e){ if(e && e.name === 'AbortError') return; } }
+  dl(name, text, 'application/json');
+}
+
+/* ===== Struk sebagai gambar (PNG) ===== */
+function strukCanvas(o){
+  const W = 420, P = 22, SC = 2, ink = '#111827', mute = '#6b7280';
+  const cv = document.createElement('canvas'), c = cv.getContext('2d');
+  const F = (w, z) => w + ' ' + z + 'px system-ui,-apple-system,"Segoe UI",Roboto,sans-serif';
+  const wrap = (t, max) => { const out = []; let ln = ''; for(const w of String(t).split(/\s+/)){ const tr = ln ? ln + ' ' + w : w; if(c.measureText(tr).width > max && ln){ out.push(ln); ln = w; } else ln = tr; } if(ln) out.push(ln); return out; };
+  let logo = null;
+  if(prSet().logo && PR){ try{ logo = document.createElement('canvas'); PR.drawLogo(logo, prSet().logo); }catch(e){ logo = null; } }
+  const ops = []; let y = P;
+  const txt = (t, o2) => { o2 = o2 || {}; c.font = F(o2.w || 400, o2.z || 15); const lh = Math.round((o2.z || 15) * 1.35);
+    for(const l of (o2.nowrap ? [t] : wrap(t, W - 2 * P))){ ops.push(Object.assign({k:'t', t:l, y:y + (o2.z || 15)}, o2)); y += lh; } };
+  const lr = (a, b, o2) => { o2 = o2 || {}; const z = o2.z || 15; ops.push(Object.assign({k:'lr', a, b, y:y + z}, o2)); y += Math.round(z * 1.4); };
+  const hr = () => { y += 6; ops.push({k:'hr', y}); y += 10; };
+  if(demo()){ txt('VERSI DEMO', {w:800, z:13, al:'c', col:'#b45309'}); y += 4; }
+  if(logo){ const lw = Math.min(160, logo.width), lh = logo.height * lw / logo.width; ops.push({k:'img', y, w:lw, h:lh}); y += lh + 10; }
+  txt(S.settings.nama || 'Kasir', {w:800, z:22, al:'c'});
+  txt(tgl(o.waktu) + ' ' + jam(o.waktu), {z:13, al:'c', col:mute});
+  hr(); txt('No. Antrean', {z:13, al:'c', col:mute}); txt(String(o.no), {w:800, z:54, al:'c'}); hr();
+  for(const it of o.items){
+    txt(it.nama, {w:600});
+    lr('  ' + it.qty + ' × ' + rp(it.harga), rp(it.qty * it.harga), {col:mute});
+    if(it.note) txt('↳ ' + it.note, {z:13, col:'#b45309', ind:12});
+  }
+  if(o.catatan) txt('Catatan: ' + o.catatan, {z:13, col:mute});
+  hr(); lr('TOTAL', rp(o.total), {w:800, z:19});
+  if(o.metode === 'tunai'){ lr('Tunai', rp(o.bayar)); lr('Kembali', rp(o.kembali)); } else lr('Bayar', 'QRIS');
+  if(o.status === 'batal') txt('*** DIBATALKAN ***', {w:800, al:'c', col:'#dc2626'});
+  hr();
+  if(S.settings.penutup) txt(S.settings.penutup, {al:'c'});
+  txt(demo() ? 'Struk dari versi demo Hartom POS' : 'Dibuat dengan Hartom POS', {z:11, al:'c', col:'#9ca3af'});
+  y += P;
+  cv.width = W * SC; cv.height = y * SC; c.scale(SC, SC);
+  c.fillStyle = '#fff'; c.fillRect(0, 0, W, y);
+  for(const op of ops){
+    c.fillStyle = op.col || ink;
+    if(op.k === 'hr'){ c.strokeStyle = '#d1d5db'; c.setLineDash([4, 4]); c.beginPath(); c.moveTo(P, op.y); c.lineTo(W - P, op.y); c.stroke(); c.setLineDash([]); }
+    else if(op.k === 'img') c.drawImage(logo, (W - op.w) / 2, op.y, op.w, op.h);
+    else if(op.k === 't'){ c.font = F(op.w || 400, op.z || 15); c.textAlign = op.al === 'c' ? 'center' : 'left'; c.fillText(op.t, op.al === 'c' ? W / 2 : P + (op.ind || 0), op.y); }
+    else { c.font = F(op.w || 400, op.z || 15); c.textAlign = 'left'; c.fillText(op.a, P, op.y); c.textAlign = 'right'; c.fillText(op.b, W - P, op.y); }
+  }
+  return cv;
+}
+async function shareStruk(o){
+  const blob = await new Promise(r => strukCanvas(o).toBlob(r, 'image/png'));
+  const name = 'struk-' + (S.settings.nama || 'kasir').replace(/[^\w]+/g, '_').slice(0, 20) + '-' + o.no + '.png';
+  const f = new File([blob], name, {type:'image/png'});
+  if(navigator.canShare && navigator.canShare({files:[f]})){
+    try{ await navigator.share({files:[f], title:'Struk #' + o.no}); return; }catch(e){ if(e && e.name === 'AbortError') return; }
+  }
+  dl(name, blob, 'image/png');
+}
+
 /* ===== Render ===== */
 function render(){
   const s = sesiAktif();
@@ -456,7 +585,7 @@ function render(){
   const tabs = [['kasir','🧾','Kasir'],['pesanan','🔔','Pesanan'],['stok','📦','Stok'],['biaya','💸','Biaya'],['rekap','📊','Rekap']];
   $('#nav').innerHTML = tabs.map(([k,i,l]) => `<button class="${tab===k?'on':''}" data-act="tab" data-t="${k}"><b>${i}</b>${l}${k==='pesanan'&&aktifCount?`<span class="nb">${aktifCount}</span>`:''}</button>`).join('');
   const V = {kasir:vKasir, pesanan:vPesanan, stok:vStok, biaya:vBiaya, rekap:vRekap, set:vSet};
-  $('#app').innerHTML = V[tab]();
+  $('#app').innerHTML = (demo() && (tab === 'kasir' || tab === 'set') ? demoBar() : '') + V[tab]();
   renderCart(); prUpdBtn(); fmtAll($('#app'));
   if(tab === 'set' && PR && prSet().logo){ const c = $('#logo-prev'); if(c) PR.drawLogo(c, prSet().logo); }
   if(tab === 'biaya') updKatInfo();
@@ -560,6 +689,7 @@ function updKembali(){
 function simpanOrder(metode){
   const s = sesiAktif(), items = cartItems();
   if(!s || !items.length) return;
+  if(demoPenuh()) return;
   for(const {m} of items) if(sisa(s, m.id) < cartQty(m.id)){ toast('Stok ' + m.nama + ' tidak cukup'); return; }
   const total = cartTotal();
   let bayar = total, kembali = 0;
@@ -576,8 +706,9 @@ function suksesModal(o){
   openModal(`<p class="muted" style="text-align:center">Nomor antrean</p><div class="big">${o.no}</div>
   <p style="text-align:center;margin:8px 0 12px">${rp(o.total)} · ${o.metode==='tunai'?'Tunai':'QRIS'}</p>
   ${o.metode==='tunai'?`<div class="card" style="text-align:center;background:var(--acc2)">Kembalian<br><b style="font-size:28px">${rp(o.kembali)}</b></div>`:''}
-  <label>No. WhatsApp pembeli (opsional, untuk struk)</label><input id="wa-no" inputmode="tel" placeholder="08xxxxxxxxxx">
-  <div class="row" style="margin-top:12px"><button class="btn sec" data-act="wa" data-id="${o.id}">Kirim struk WA</button><button class="btn" data-act="close">Selesai</button></div>
+  <label>No. WhatsApp pembeli (opsional, untuk struk teks)</label><input id="wa-no" inputmode="tel" placeholder="08xxxxxxxxxx">
+  <div class="row" style="margin-top:12px"><button class="btn sec" data-act="wa" data-id="${o.id}">Kirim teks WA</button><button class="btn sec" data-act="strukimg" data-id="${o.id}">Bagikan gambar</button></div>
+  <button class="btn" style="width:100%;margin-top:8px" data-act="close">Selesai</button>
   ${prAvail() ? `<button class="btn sec" style="width:100%;margin-top:8px" data-act="print" data-id="${o.id}">🖨️ ${prSet().auto && PR.connected() ? 'Cetak ulang' : 'Cetak struk'}</button>` : ''}`);
 }
 
@@ -599,7 +730,7 @@ async function prConnect(){ // wajib dari ketukan tombol
     toast('Printer tersambung: ' + info.name); if(tab === 'set') render(); return true;
   }catch(e){ if(!e || e.name !== 'NotFoundError') toast('Gagal menyambung: ' + ((e && e.message) || e)); return false; }
 }
-const prStore = () => ({nama:S.settings.nama, penutup:S.settings.penutup, logo:prSet().logo});
+const prStore = () => ({nama:S.settings.nama, penutup:S.settings.penutup, logo:prSet().logo, demo:demo()});
 async function cetak(o, opt){ // opt.viaTombol: boleh memunculkan daftar printer; opt.ulang: tandai cetak ulang
   opt = opt || {}; if(!PR) return;
   const p = prSet();
@@ -639,17 +770,10 @@ function struk(o){
   if(o.metode === 'tunai'){ L.push('Tunai: ' + rp(o.bayar), 'Kembali: ' + rp(o.kembali)); } else L.push('Bayar: QRIS');
   if(o.status === 'batal') L.push('*DIBATALKAN*');
   if(S.settings.penutup) L.push('', S.settings.penutup);
+  if(demo()) L.push('', '_Struk dari versi demo Hartom POS_');
   return L.join('\n');
 }
-function kirimWA(o, no){
-  let n = String(no || '').replace(/[^\d]/g, '');
-  if(n.startsWith('0')) n = '62' + n.slice(1);
-  // pakai <a> biasa (lebih andal daripada window.open di browser HP)
-  const a = document.createElement('a');
-  a.href = 'https://wa.me/' + n + '?text=' + encodeURIComponent(struk(o));
-  a.target = '_blank'; a.rel = 'noopener';
-  document.body.appendChild(a); a.click(); a.remove();
-}
+function kirimWA(o, no){ bukaWA(no, struk(o)); }
 
 /* --- Pesanan --- */
 function vPesanan(){
@@ -669,6 +793,7 @@ function vPesanan(){
       ${o.status==='proses'?`<button class="btn ok sm" data-act="st" data-id="${o.id}" data-s="siap">Siap</button>`:''}
       ${o.status==='siap'?`<button class="btn sm" data-act="st" data-id="${o.id}" data-s="diambil">Sudah diambil</button>`:''}
       <button class="btn sec sm" data-act="wa" data-id="${o.id}">Struk WA</button>
+      <button class="btn sec sm" data-act="strukimg" data-id="${o.id}">🖼️ Gambar</button>
       ${prAvail()?`<button class="btn sec sm" data-act="print" data-id="${o.id}">🖨️ Cetak</button>`:''}
       ${o.status!=='batal'?`<button class="btn sec sm" data-act="batal" data-id="${o.id}" style="color:var(--bad)">Batalkan</button>`:''}</div></div>`;
   }
@@ -700,7 +825,9 @@ function vBiaya(){
   <p class="muted" id="by-info" style="margin-top:5px"></p>
   <label>Nominal</label><input id="by-nom" inputmode="numeric" placeholder="0">
   <label>Keterangan</label><input id="by-ket" placeholder="mis. es batu 2 bungkus">
-  <label class="cb"><input type="checkbox" id="by-laci" checked><span>Dibayar dari uang laci kasir</span></label>
+  <label>Dibayar pakai uang apa? <span class="neg">*</span></label>
+  <div class="chips" id="by-laci"><button class="chip ${byLaci===true?'on':''}" data-act="laci" data-v="1">💵 Dari uang laci</button><button class="chip ${byLaci===false?'on':''}" data-act="laci" data-v="0">Bukan dari laci</button></div>
+  <p class="muted" style="margin-top:2px">"Dari uang laci" mengurangi kas yang seharusnya ada di laci.</p>
   <button class="btn" style="width:100%;margin-top:12px" data-act="addbiaya">Simpan biaya</button></div>
   ${list.length ? `<div class="card">${list.map(b => `<div class="line" style="border-bottom:1px solid var(--line);padding:8px 0">
     <span style="flex:1">${esc(katOf(b.kat).l)}${b.ket?' – '+esc(b.ket):''}<br><span class="muted">${jam(b.waktu)}${b.tunai?' · dari laci':''}${katOf(b.kat).laba?'':' · tidak mengurangi laba'}</span></span>
@@ -737,7 +864,7 @@ function vRekap(){
   return `<label style="margin-top:0">Pilih sesi</label><select id="rk-sesi" style="margin-bottom:8px">${sesiOpts}</select>
   <div class="row" style="margin-bottom:10px"><span class="muted" style="flex:0 0 auto">Jenis sesi</span><select id="rk-jenis" style="padding:8px">${JENIS.map(j => `<option value="${j.k}" ${j.k===s.jenis?'selected':''}>${j.l}</option>`).join('')}</select></div>
   <div class="kpi"><div>Omzet<b>${rp(r.omzet)}</b></div><div>Transaksi<b>${r.trx}</b></div><div>Tunai<b>${rp(r.tunai)}</b></div><div>QRIS<b>${rp(r.qris)}</b></div></div>
-  ${!canCost() ? `<div class="card muted">🔒 HPP & laba hanya tampil di Mode Pemilik (⚙️).</div>` : `<div class="card"><h3>Laba</h3>
+  ${!canCost() ? '' : `<div class="card"><h3>Laba</h3>
     <div class="line"><span>Omzet</span><span>${rp(r.omzet)}</span></div>
     <div class="line"><span>− HPP porsi terjual</span><span>${rp(r.hppJual)}</span></div>
     <div class="line tot"><span>Laba kotor <span class="muted">(${margin}%)</span></span><span>${rp(r.labaKotor)}</span></div>
@@ -772,8 +899,11 @@ function vSet(){
       [l.hargaLama !== l.hargaBaru ? `Harga ${rp(l.hargaLama)} → ${rp(l.hargaBaru)}` : '', l.hppLama !== l.hppBaru ? `HPP ${rp(l.hppLama)} → ${rp(l.hppBaru)}` : ''].filter(Boolean).join(' · ')}</div>`;
   return `<h2>Pengaturan</h2>
   ${pinSet() ? '' : `<div class="warnbox">Belum ada PIN pemilik — siapa pun yang memegang HP bisa melihat HPP dan laba. Pasang PIN (bagian bawah) sebelum HP dipegang pegawai.</div>`}
-  <div class="card"><label style="margin-top:0">Nama usaha (muncul di struk)</label><input id="st-nama" value="${esc(S.settings.nama)}">
+  ${licCard()}
+  <div class="card"><label style="margin-top:0">Nama usaha (muncul di struk)</label><input id="st-nama" value="${esc(S.settings.nama)}" ${lic ? 'disabled' : ''}>
+  ${lic ? '<p class="muted" style="margin-top:4px">Terkunci sesuai lisensi. Ganti nama? Hubungi Hartom untuk kode baru.</p>' : ''}
   <label>Pesan penutup struk</label><input id="st-pen" value="${esc(S.settings.penutup)}">
+  <label>No. WhatsApp pemilik (laporan buka & tutup sesi)</label><input id="st-wa" inputmode="tel" placeholder="08xxxxxxxxxx" value="${esc(S.settings.waOwner || '')}">
   <button class="btn" style="width:100%;margin-top:10px" data-act="savesett">Simpan</button></div>
   <div class="card"><div class="row"><h3 style="margin:0">Menu (${S.menu.length})</h3>
   <button class="btn sec sm" style="flex:0;white-space:nowrap" data-act="quickedit">Edit cepat</button><button class="btn sm" style="flex:0;white-space:nowrap" data-act="editmenu" data-id="">+ Menu</button></div>
@@ -790,14 +920,17 @@ function vSet(){
   ${prCard()}
   <div class="card"><h3>PIN pemilik</h3>
   <p class="muted">${pinSet() ? 'PIN aktif. Kasir hanya melihat harga jual. Mode pemilik terkunci otomatis setelah 10 menit tidak dipakai, saat tombol 🔒 ditekan, atau saat halaman dibuka ulang.' : 'Pasang PIN supaya HPP, laba, pengaturan, dan backup tersembunyi dari pegawai kasir.'}</p>
+  ${pinSet() && !S.settings.recHash ? '<div class="warnbox" style="margin-top:8px">Belum ada kode pemulihan. Buat sekarang supaya tidak kehilangan data HPP kalau lupa PIN.</div>' : ''}
   <div class="row" style="margin-top:8px"><button class="btn ${pinSet()?'sec':''}" data-act="pinset">${pinSet()?'Ubah PIN':'Pasang PIN'}</button>${pinSet()?'<button class="btn sec" data-act="pindel">Hapus PIN</button>':''}</div>
+  ${pinSet() ? '<button class="btn sec" style="width:100%;margin-top:8px" data-act="recnew">Buat kode pemulihan baru</button>' : ''}
   <p class="muted" style="margin-top:6px">Ini penyembunyian dari pandangan, bukan enkripsi — orang yang paham teknis tetap bisa membaca data browser.</p></div>
   <div class="card"><h3>Riwayat perubahan harga & HPP</h3>${log.length ? log.map(fmtLog).join('') : '<p class="muted">Belum ada perubahan.</p>'}</div>
-  <div class="card"><h3>Backup data</h3><p class="muted">Data hanya tersimpan di browser HP ini. Ekspor backup setiap selesai jualan, lalu simpan ke Google Drive/WA.</p>
-  <div class="row" style="margin-top:8px"><button class="btn sec" data-act="backup">Ekspor backup</button><button class="btn sec" data-act="restore">Pulihkan</button></div>
-  <input type="file" id="restore-file" accept=".json,application/json" class="hidden"></div>
+  <div class="card"><h3>Backup data</h3><p class="muted">Data hanya tersimpan di browser HP ini. Setiap selesai jualan, ketuk <b>Bagikan backup</b> lalu pilih Google Drive atau WA (kirim ke diri sendiri).</p>
+  <button class="btn" style="width:100%;margin-top:8px" data-act="backupshare">Bagikan backup</button>
+  <div class="row" style="margin-top:8px"><button class="btn sec" data-act="backup">Unduh file</button><button class="btn sec" data-act="restore">Pulihkan</button></div>
+  <input type="file" id="restore-file" accept=".json,.txt,application/json,text/plain" class="hidden"></div>
   <div class="card"><h3>Zona bahaya</h3><button class="btn bad" style="width:100%" data-act="reset">Hapus semua data</button></div>
-  <p class="muted" style="text-align:center">Hartom POS v2.1</p>`;
+  <p class="muted" style="text-align:center">Hartom POS v2.2</p>`;
 }
 function menuModal(id){
   const m = id ? menuById(id) : {nama:'', harga:'', hpp:'', kat:'Makanan', aktif:true};
@@ -862,6 +995,7 @@ function exportBiaya(s){
   dl('biaya_' + fname(s) + '.csv', csv(rows), 'text/csv;charset=utf-8');
 }
 const backup = () => dl('hartom-kasir-backup-' + today() + '.json', JSON.stringify(S), 'application/json');
+const backupShare = () => shareFile('hartom-kasir-backup-' + today() + '.json', JSON.stringify(S));
 function doRestore(file){
   if(!file) return;
   const fr = new FileReader();
@@ -881,7 +1015,7 @@ document.addEventListener('click', e => {
   if(!el){ if(e.target.id === 'modal') closeModal(); return; }
   const a = el.dataset.act, id = el.dataset.id, s = sesiAktif();
   // aksi yang membuka HPP/laba/data mentah: wajib mode pemilik bila PIN aktif
-  const OWNER_ONLY = ['importlocal','editmenu','savemenu','delmenu','quickedit','quicksave','import','template','applyimport','backup','restore','reset','savesett','csvtrx','pinset','pindel','prlogo','prlogodel','mnfoto','mnfotodel'];
+  const OWNER_ONLY = ['importlocal','editmenu','savemenu','delmenu','quickedit','quicksave','import','template','applyimport','backup','restore','reset','savesett','csvtrx','pinset','pindel','prlogo','prlogodel','mnfoto','mnfotodel','backupshare','recnew','licsave'];
   if(OWNER_ONLY.includes(a) && !canCost()){ toast('Butuh Mode Pemilik (⚙️)'); return; }
   switch(a){
     case 'tab':
@@ -905,26 +1039,56 @@ document.addEventListener('click', e => {
       });
       break;
     }
-    case 'lupapin':
+    case 'lupapin': if(S.settings.recHash){ lupaModal(); break; } // tanpa kode pemulihan -> langsung opsi reset
+    // fallthrough
+    case 'lupareset':
       ask('Reset PIN tanpa PIN lama?<br><br>Supaya HPP tetap rahasia, <b>semua data HPP akan dihapus</b>: HPP menu, HPP di transaksi & catatan rusak jadi 0, dan riwayat harga dihapus. Omzet, transaksi, stok, dan kas tetap aman.<br><br><span class="muted">Setelah itu import ulang HPP dari Hartom Costing.</span>',
         'Reset PIN & hapus HPP', () => {
           S.menu.forEach(m => m.hpp = 0);
           S.orders.forEach(o => o.items.forEach(i => i.hpp = 0));
           S.sesi.forEach(x => (x.wasteLog || []).forEach(w => w.hpp = 0));
-          S.priceLog = []; delete S.settings.pinHash; delete S.settings.pinSalt;
+          S.priceLog = []; delete S.settings.pinHash; delete S.settings.pinSalt; delete S.settings.recHash; delete S.settings.recSalt;
           save(); owner = false; render(); toast('PIN direset, data HPP dihapus');
         }, true);
       break;
+    case 'recok': {
+      const v = recNorm($('#rec-in').value);
+      hashPin(v, S.settings.recSalt).then(h => {
+        if(v.length !== 8 || h !== S.settings.recHash){ toast('Kode pemulihan salah'); return; }
+        owner = true; armIdle(); pendingPin = null; tab = 'set'; setPinModal(); toast('Kode benar — buat PIN baru');
+      });
+      break;
+    }
+    case 'recnew': ask('Buat kode pemulihan baru? Kode lama tidak berlaku lagi.', 'Buat kode', () => makeRec().then(recModal)); break;
     case 'pinset': setPinModal(); break;
     case 'pinsave': {
       const p1 = $('#pin1').value, p2 = $('#pin2').value;
       if(!/^\d{4,8}$/.test(p1)){ toast('PIN harus 4–8 angka'); break; }
       if(p1 !== p2){ toast('PIN tidak sama'); break; }
       const salt = uid();
-      hashPin(p1, salt).then(h => { S.settings.pinSalt = salt; S.settings.pinHash = h; save(); owner = true; armIdle(); closeModal(); render(); toast('PIN disimpan'); });
+      hashPin(p1, salt).then(async h => {
+        S.settings.pinSalt = salt; S.settings.pinHash = h; save(); owner = true; armIdle(); closeModal(); render(); toast('PIN disimpan');
+        if(!S.settings.recHash) recModal(await makeRec()); // kode pemulihan dibuat sekali saat PIN pertama dipasang
+      });
       break;
     }
-    case 'pindel': ask('Hapus PIN? HPP dan laba akan terlihat oleh siapa pun yang memegang HP.', 'Hapus PIN', () => { delete S.settings.pinHash; delete S.settings.pinSalt; save(); render(); toast('PIN dihapus'); }, true); break;
+    case 'pindel': ask('Hapus PIN? HPP dan laba akan terlihat oleh siapa pun yang memegang HP.', 'Hapus PIN', () => { delete S.settings.pinHash; delete S.settings.pinSalt; delete S.settings.recHash; delete S.settings.recSalt; save(); render(); toast('PIN dihapus'); }, true); break;
+    case 'licsave': {
+      const code = ($('#lic-in').value || '').trim(); if(!code){ toast('Tempel kode lisensi dulu'); break; }
+      if(!LIC){ toast('Modul lisensi belum termuat — muat ulang halaman'); break; }
+      LIC.verify(code).then(d => {
+        if(!d){ toast('Kode lisensi tidak valid'); return; }
+        if(d.habis){ toast('Kode ini sudah habis masa berlakunya'); return; }
+        S.settings.lisensi = code; lic = d; licHabis = false; S.settings.nama = d.t; save(); render(); toast('Lisensi aktif: ' + d.t);
+      });
+      break;
+    }
+    case 'strukimg': { const o = S.orders.find(x => x.id === id); if(o) shareStruk(o).catch(() => toast('Gagal membuat gambar struk')); break; }
+    case 'backupshare': backupShare(); break;
+    case 'walap': {
+      const x = S.sesi.find(y => y.id === id); if(!x) break;
+      bukaWA(S.settings.waOwner, el.dataset.k === 'buka' ? lapBuka(x) : lapTutup(x)); closeModal(); break;
+    }
     case 'quickedit': quickModal(); break;
     case 'quicksave': {
       let n = 0, bad = 0;
@@ -981,7 +1145,10 @@ document.addEventListener('click', e => {
       const ns = {id:uid(), jenis:$('#bs-jenis').value, nama:$('#bs-nama').value.trim() || (jenisOf($('#bs-jenis').value).s + ' ' + today()), tanggal:today(), kasAwal:num($('#bs-kas').value),
         stokAwal:{}, tambah:{}, wasteLog:[], nextNo:1, status:'buka', dibuka:Date.now(), ditutup:null, kasFisik:null};
       document.querySelectorAll('[data-stok]').forEach(i => { const v = numOrNull(i.value); if(v != null) ns.stokAwal[i.dataset.stok] = v; });
-      S.sesi.push(ns); S.aktifSesiId = ns.id; save(); toast('Sesi dibuka'); render(); break;
+      S.sesi.push(ns); S.aktifSesiId = ns.id; save(); toast('Sesi dibuka'); render();
+      if(S.settings.waOwner) openModal(`<h2>Sesi dibuka ✔</h2><p class="muted">Kirim kabar ke WA pemilik (${esc(S.settings.waOwner)})?</p>
+        <div class="row" style="margin-top:14px"><button class="btn sec" data-act="close">Nanti</button><button class="btn" data-act="walap" data-k="buka" data-id="${ns.id}">Kirim WA</button></div>`);
+      break;
     }
     case 'add': {
       if(!s) break;
@@ -992,7 +1159,7 @@ document.addEventListener('click', e => {
     case 'decl': { const l = cart[+el.dataset.i]; if(!l) break; l.q--; if(l.q <= 0) cart.splice(+el.dataset.i, 1); render(); break; }
     case 'split': { const i = +el.dataset.i, l = cart[i]; if(!l || l.q < 2) break; l.q--; cart.splice(i + 1, 0, {id:l.id, q:1, note:''}); render(); break; }
     case 'clear': cart = []; cartNote = ''; render(); break;
-    case 'pay': cartOpen = false; payModal(el.dataset.m); break;
+    case 'pay': cartOpen = false; if(demoPenuh()) break; payModal(el.dataset.m); break;
     case 'cartopen': cartOpen = true; openModal(cartSheet()); break;
     case 'katf': katF = el.dataset.v; render(); break;
     case 'mnfoto': $('#mn-foto').click(); break;
@@ -1026,8 +1193,13 @@ document.addEventListener('click', e => {
     }
     case 'addbiaya': {
       const nom = num($('#by-nom').value); if(nom <= 0){ toast('Isi nominal'); break; }
-      S.biaya.push({id:uid(), sesiId:s.id, waktu:Date.now(), kat:$('#by-kat').value, nominal:nom, tunai:$('#by-laci').checked, ket:$('#by-ket').value.trim()});
-      save(); toast('Biaya disimpan'); render(); break;
+      if(byLaci === null){ toast('Pilih dulu: dari uang laci atau bukan'); break; }
+      S.biaya.push({id:uid(), sesiId:s.id, waktu:Date.now(), kat:$('#by-kat').value, nominal:nom, tunai:byLaci, ket:$('#by-ket').value.trim()});
+      byLaci = null; save(); toast('Biaya disimpan'); render(); break;
+    }
+    case 'laci': {
+      byLaci = el.dataset.v === '1';
+      el.parentNode.querySelectorAll('.chip').forEach(c => c.classList.toggle('on', c === el)); break;
     }
     case 'delbiaya': ask('Hapus biaya ini?', 'Hapus', () => { S.biaya = S.biaya.filter(b => b.id !== id); save(); render(); }, true); break;
     case 'tutup': {
@@ -1037,17 +1209,20 @@ document.addEventListener('click', e => {
       const aktif = S.orders.filter(o => o.sesiId === s.id && (o.status==='proses'||o.status==='siap')).length;
       ask(`Tutup sesi <b>${esc(s.nama)}</b>?${aktif?`<br><span class="neg">Masih ada ${aktif} pesanan belum diambil.</span>`:''}<br><span class="muted">Setelah ditutup, sesi tidak bisa dipakai transaksi lagi.</span>`, 'Tutup sesi', () => {
         s.kasFisik = fisik; s.status = 'tutup'; s.ditutup = Date.now(); S.aktifSesiId = null; save(); render();
+        const waBtn = S.settings.waOwner ? `<button class="btn ${canCost() ? 'sec' : ''}" style="width:100%;margin-top:14px" data-act="walap" data-k="tutup" data-id="${s.id}">Kirim laporan ke WA pemilik</button>` : '';
         openModal(canCost()
-          ? `<h2>Sesi ditutup ✔</h2><p class="muted">Simpan backup sekarang supaya data aman kalau HP bermasalah.</p>
-          <div class="row" style="margin-top:14px"><button class="btn sec" data-act="close">Nanti</button><button class="btn" data-act="backup">Ekspor backup</button></div>`
-          : `<h2>Sesi ditutup ✔</h2><p class="muted">Minta pemilik membuka ⚙️ dan mengekspor backup hari ini.</p>
-          <button class="btn" style="width:100%;margin-top:14px" data-act="close">OK</button>`);
+          ? `<h2>Sesi ditutup ✔</h2>${waBtn}<p class="muted" style="margin-top:12px">Simpan backup sekarang supaya data aman kalau HP bermasalah.</p>
+          <div class="row" style="margin-top:10px"><button class="btn sec" data-act="close">Nanti</button><button class="btn" data-act="backupshare">Bagikan backup</button></div>`
+          : `<h2>Sesi ditutup ✔</h2>${waBtn}<p class="muted" style="margin-top:12px">Minta pemilik membuka ⚙️ dan membagikan backup hari ini.</p>
+          <button class="btn sec" style="width:100%;margin-top:10px" data-act="close">OK</button>`);
       });
       break;
     }
     case 'csvtrx': exportTrx(S.sesi.find(x => x.id === rekapSid)); break;
     case 'csvbiaya': exportBiaya(S.sesi.find(x => x.id === rekapSid)); break;
-    case 'savesett': S.settings.nama = $('#st-nama').value.trim() || 'Kasir'; S.settings.penutup = $('#st-pen').value.trim(); save(); toast('Disimpan'); render(); break;
+    case 'savesett': S.settings.nama = lic ? lic.t : ($('#st-nama').value.trim() || 'Kasir'); S.settings.penutup = $('#st-pen').value.trim();
+      { const w = $('#st-wa').value.trim(); if(w && waNo(w).length < 10){ toast('No. WA pemilik belum benar'); break; } if(w) S.settings.waOwner = w; else delete S.settings.waOwner; }
+      save(); toast('Disimpan'); render(); break;
     case 'editmenu': menuModal(id); break;
     case 'savemenu': {
       const nama = $('#mn-nama').value.trim(), harga = num($('#mn-harga').value), hpp = num($('#mn-hpp').value);
@@ -1094,12 +1269,14 @@ document.addEventListener('change', e => {
   else if(t.id === 'import-file'){ doImport(t.files[0]); t.value = ''; }
 });
 document.addEventListener('keydown', e => {
+  if(e.key === 'Enter' && e.target.id === 'rec-in'){ e.preventDefault(); const b = document.querySelector('[data-act=recok]'); if(b) b.click(); }
   if(e.key === 'Enter' && e.target.id === 'pin-in'){ e.preventDefault(); const b = document.querySelector('[data-act=pinok]'); if(b) b.click(); }
 });
 // aktivitas apa pun memperpanjang mode pemilik
 ['click','input','touchstart'].forEach(ev => document.addEventListener(ev, () => { if(owner) armIdle(); }, {passive:true, capture:true}));
 
 render();
+cekLisensi();
 setTimeout(() => { const sp = $('#splash'); if(sp){ sp.classList.add('out'); setTimeout(() => sp.remove(), 400); } }, 800);
 })();
 </script>

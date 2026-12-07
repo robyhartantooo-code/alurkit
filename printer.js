@@ -139,7 +139,7 @@
     return e.size(1, 1).bold(false);
   }
 
-  /* Struk pembeli. st = {nama, penutup, logo} */
+  /* Struk pembeli. st = {nama, penutup, logo, demo} */
   api.receipt = function (o, st, opt) {
     opt = opt || {};
     const e = Esc().init();
@@ -147,6 +147,7 @@
     title(e, st.nama || 'Kasir');
     e.line(waktu(o.waktu));
     if (opt.ulang) e.line('(cetak ulang)');
+    if (st.demo) e.bold(true).line('*** VERSI DEMO ***').bold(false);
     e.hr().line('No. Antrean').bold(true).size(3, 3).line(String(o.no)).size(1, 1).bold(false).align(0).hr();
     for (const it of o.items) { e.wrapped(it.nama); e.lr('  ' + it.qty + ' x ' + rp(it.harga), rp(it.qty * it.harga)); if (it.note) e.wrapped('  * ' + it.note); }
     if (o.catatan) e.wrapped('Catatan: ' + o.catatan);
@@ -155,6 +156,7 @@
     if (o.status === 'batal') e.align(1).bold(true).line('*** DIBATALKAN ***').bold(false).align(0);
     e.hr().align(1);
     if (st.penutup) e.wrapped(st.penutup);
+    if (st.demo) e.line('Struk dari versi demo Hartom POS');
     e.line('Dicetak dengan Hartom').feed(4);
     return e.bytes();
   };

@@ -12,6 +12,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Hartom Costing">
 <script src="../pwa.js" defer></script>
+<script src="../lisensi.js"></script>
 
 <style>
 :root{--bg:#f6f7f9;--card:#fff;--ink:#14202e;--mute:#5f6b7a;--line:#e3e7ec;--pri:#0e2a47;--pri2:#eaf0f7;--gold:#f2a93b;--red:#b42318;--amber:#b54708;--green:#067647}
@@ -101,10 +102,23 @@ header .hb{flex:1;min-width:0}header .add{height:36px;border:0;border-radius:10p
 @keyframes ld{from{transform:translateX(-40%)}to{transform:translateX(190%)}}
 #splash .ft{font-size:12px;color:#8fa6c0}
 #splash.out{opacity:0;pointer-events:none}
+#lock{position:fixed;inset:0;z-index:50;background:#0e2a47;color:#fff;display:flex;align-items:center;justify-content:center;padding:24px}
+#lock[hidden]{display:none}
+#lock .lk{width:100%;max-width:340px;text-align:center}
+#lock img{width:84px;height:84px;border-radius:20px}
+#lock .k{font:800 13px Sora,system-ui,sans-serif;letter-spacing:.24em;color:#f2a93b;margin-top:14px}
+#lock p{color:#c9d6e6;font-size:14px;line-height:1.5}
+#lock input{text-align:center;font-size:22px;letter-spacing:6px}
+#lock .btn{background:#f2a93b;color:#0e2a47;font-weight:800}
+#lock .lnk{border:0;background:none;color:#c9d6e6;font:inherit;font-size:13px;text-decoration:underline;margin-top:8px}
+#lock .note{color:#8fa6c0}
+.warn{background:#fff7ed;border:1px solid #fed7aa;color:#9a3412;border-radius:12px;padding:10px 12px;font-size:13px;margin-bottom:10px;line-height:1.45}
+.demobar{background:#fff7e6;border:1px solid #f2a93b;color:#7a4b00;border-radius:12px;padding:8px 10px;font-size:13px;margin-bottom:10px;display:flex;gap:8px;align-items:center;justify-content:space-between}
+.demobar button{border:0;background:#f2a93b;color:#0e2a47;font:inherit;font-weight:700;border-radius:8px;padding:6px 10px;white-space:nowrap}
 </style>
 </head>
 <body>
-<div id="splash"><div class="c"><div class="ring"><img src="../icons/hartom-192.png" alt="Hartom"></div><div><div class="k">HARTOM</div><div class="w">Costing</div><div class="tg">Hitung HPP &amp; harga jual</div></div><div class="ld"><span></span></div></div><div class="ft">Data tersimpan di HP ini · v2.1</div></div>
+<div id="splash"><div class="c"><div class="ring"><img src="../icons/hartom-192.png" alt="Hartom"></div><div><div class="k">HARTOM</div><div class="w">Costing</div><div class="tg">Hitung HPP &amp; harga jual</div></div><div class="ld"><span></span></div></div><div class="ft">Data tersimpan di HP ini · v2.2</div></div>
 <header><img class="logo" src="../icons/hartom-192.png" alt="Hartom"><div class="hb"><span class="brand">HARTOM COSTING</span><h1>HPP &amp; harga jual</h1></div><button class="add" data-act="new-menu">+ Menu</button></header>
 <main id="view"></main>
 <nav>
@@ -115,7 +129,16 @@ header .hb{flex:1;min-width:0}header .add{height:36px;border:0;border-radius:10p
 </nav>
 <div id="sheet"><div class="panel" id="panel"></div></div>
 <div id="toast"></div>
-<input type="file" id="fileIn" accept="application/json,.json" hidden>
+<div id="lock" hidden><div class="lk"><img src="../icons/hartom-192.png" alt="Hartom"><div class="k">HARTOM COSTING</div>
+  <p>Masukkan PIN pemilik<br><span style="font-size:12px">(sama dengan PIN di Hartom POS)</span></p>
+  <input id="lk-pin" type="password" inputmode="numeric" maxlength="8" autocomplete="off">
+  <button class="btn block" style="margin-top:10px" data-act="lk-ok">Buka</button>
+  <button class="lnk" data-act="lk-lupa">Lupa PIN?</button>
+  <div id="lk-rec" hidden><p style="margin-bottom:0">Masukkan kode pemulihan 8 karakter</p>
+  <input id="lk-code" autocomplete="off" autocapitalize="characters" placeholder="XXXX-XXXX" style="letter-spacing:4px">
+  <button class="btn block" style="margin-top:10px" data-act="lk-rec">Pakai kode pemulihan</button>
+  <p class="note">Tidak punya kode? Buka Hartom POS → ⚙️ → Lupa PIN. Setelah PIN diganti di POS, pakai PIN baru di sini.</p></div></div></div>
+<input type="file" id="fileIn" accept="application/json,.json,.txt,text/plain" hidden>
 
 <script>
 /* ===== Data & penyimpanan ===== */
@@ -169,6 +192,62 @@ if (!S || !Array.isArray(S.bahan) || !Array.isArray(S.menu)) S = sample();
 function save() {
   try { localStorage.setItem(KEY, JSON.stringify(S)); }
   catch (e) { toast('⚠️ Gagal menyimpan: penyimpanan browser tidak tersedia. Pakai Backup.'); }
+}
+
+/* ===== PIN pemilik — memakai PIN yang sama dengan Hartom POS di HP ini =====
+   Catatan jujur: ini menyembunyikan dari pandangan pegawai, BUKAN enkripsi. */
+const POS_KEY = 'alurkit_kasir_v1';
+const posSet = () => { try { const d = JSON.parse(localStorage.getItem(POS_KEY)); return (d && d.settings) || {}; } catch (e) { return {}; } };
+const pinOn = () => !!posSet().pinHash;
+async function hashPin(pin, salt) { // harus sama persis dengan Hartom POS
+  const txt = salt + ':' + pin;
+  try {
+    const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(txt));
+    return [...new Uint8Array(buf)].map(b => b.toString(16).padStart(2, '0')).join('');
+  } catch (e) {
+    let h = 2166136261; for (let r = 0; r < 500; r++) for (const c of txt + r) { h ^= c.charCodeAt(0); h = Math.imul(h, 16777619) >>> 0; }
+    return 'f' + h.toString(16);
+  }
+}
+let unlocked = false, idleT = null;
+const IDLE = 10 * 60 * 1000; // kunci otomatis setelah 10 menit tidak dipakai
+const lockEl = () => document.getElementById('lock');
+function showLock() {
+  unlocked = false; clearTimeout(idleT);
+  if (typeof closeSheet === 'function') closeSheet();
+  document.getElementById('view').innerHTML = '';
+  lockEl().hidden = false; document.getElementById('lk-rec').hidden = true;
+  const i = document.getElementById('lk-pin'); i.value = ''; setTimeout(() => i.focus(), 60);
+}
+function unlock() { unlocked = true; lockEl().hidden = true; armIdle(); render(); }
+function armIdle() { clearTimeout(idleT); if (unlocked && pinOn()) idleT = setTimeout(() => { showLock(); toast('Dikunci otomatis'); }, IDLE); }
+const canUse = () => !pinOn() || unlocked;
+
+/* ===== Lisensi & Mode Demo (modul ../lisensi.js) =====
+   Lisensi dibaca dari Hartom POS di HP ini, atau dari kode yang dimasukkan di Pengaturan Costing. */
+const LIC = window.HartomLic || null, DEMO_MENU = LIC ? LIC.DEMO_MENU : 3;
+let lic = null, licSrc = '', licCek = true;
+const demo = () => !lic && !licCek;
+async function cekLisensi() {
+  lic = null; licSrc = '';
+  if (LIC) for (const [code, src] of [[posSet().lisensi, 'Hartom POS'], [S.set.lisensi, 'Costing']]) {
+    if (!code) continue;
+    const d = await LIC.verify(code);
+    if (d && !d.habis) { lic = d; licSrc = src; break; }
+  }
+  licCek = false; if (canUse()) render();
+}
+const demoBar = () => `<div class="demobar"><span><b>Versi demo</b> · maks ${DEMO_MENU} menu</span><button data-tab="set">Aktifkan</button></div>`;
+function licCard() {
+  if (lic) return `<div class="card"><h3>Lisensi</h3><p style="margin:0">✔ Aktif untuk <b>${esc(lic.t)}</b></p><p class="note">No. ${esc(lic.n || '-')} · dari ${licSrc}${lic.e ? ' · berlaku s.d. ' + esc(lic.e) : ''}</p></div>`;
+  return `<div class="card"><h3>Lisensi</h3><p class="note">Versi demo: maksimal ${DEMO_MENU} menu. Kalau Hartom POS di HP ini sudah berlisensi, Costing ikut aktif otomatis. Atau tempel kode lisensi di sini.</p>
+    <input id="lic-in" autocomplete="off" placeholder="HTM-..."><button class="btn block" style="margin-top:8px" data-act="licsave">Aktifkan lisensi</button></div>`;
+}
+async function shareFile(name, text) { // Android: langsung ke Google Drive/WA; kalau tidak bisa, unduh biasa
+  const opts = [new File([text], name, { type: 'application/json' }), new File([text], name.replace(/\.json$/, '.txt'), { type: 'text/plain' })];
+  const f = navigator.canShare ? opts.find(x => { try { return navigator.canShare({ files: [x] }); } catch (e) { return false; } }) : null;
+  if (f) { try { await navigator.share({ files: [f], title: name }); return; } catch (e) { if (e && e.name === 'AbortError') return; } }
+  download(text, name, 'application/json');
 }
 
 /* ===== Rumus inti =====
@@ -232,8 +311,10 @@ const cls = m => (m < 0 ? 'red' : m < num(S.set.mA) ? 'amber' : 'green');
 /* ===== Tampilan ===== */
 let tab = 'dash';
 function render() {
+  if (!canUse()) return showLock();
   document.querySelectorAll('nav button').forEach(b => b.classList.toggle('on', b.dataset.tab === tab));
-  document.getElementById('view').innerHTML = ({ dash: vDash, menu: vMenu, bahan: vBahan, set: vSet })[tab]();
+  const top = (demo() && tab !== 'bahan' ? demoBar() : '') + (!pinOn() && (tab === 'dash' || tab === 'set') ? '<div class="warn">Belum ada PIN — siapa pun yang memegang HP bisa membuka Costing. Pasang PIN di <b>Hartom POS → ⚙️ → PIN pemilik</b>; Costing otomatis memakai PIN yang sama.</div>' : '');
+  document.getElementById('view').innerHTML = top + ({ dash: vDash, menu: vMenu, bahan: vBahan, set: vSet })[tab]();
   window.scrollTo(0, 0);
 }
 
@@ -301,7 +382,7 @@ function vBahan() {
 
 function vSet() {
   const s = S.set;
-  return `<div class="card"><h3>Channel penjualan &amp; fee</h3>
+  return `${licCard()}<div class="card"><h3>Channel penjualan &amp; fee</h3>
     <p class="note">Channel pertama dipakai sebagai "harga jual langsung". Isi fee sesuai kontrak mitra (angka awal hanya contoh).</p>
     ${s.ch.map((c, i) => `<div class="ch"><input data-ch="${i}" data-k="nama" value="${esc(c.nama)}"><input type="number" inputmode="decimal" data-ch="${i}" data-k="fee" value="${c.fee}" aria-label="fee %"><button class="x" data-act="rm-ch" data-i="${i}">×</button></div>`).join('')}
     <button class="btn ghost block" data-act="add-ch">+ Tambah channel</button></div>
@@ -313,10 +394,13 @@ function vSet() {
     <div class="seg">${[1, 100, 500, 1000].map(r => `<button data-act="round" data-v="${r}" class="${num(s.round) === r ? 'on' : ''}">${r === 1 ? 'Tidak' : rp(r)}</button>`).join('')}</div></div>
   <div class="card"><h3>Data</h3>
     <button class="btn block" data-act="csv">Export CSV (buka di Excel/Sheets)</button>
-    <button class="btn ghost block" data-act="backup">Backup data (.json)</button>
+    <button class="btn ghost block" data-act="backupshare">Bagikan backup (Google Drive / WA)</button>
+    <button class="btn ghost block" data-act="backup">Unduh backup (.json)</button>
     <button class="btn ghost block" data-act="restore">Restore dari backup</button>
     <button class="btn danger block" data-act="reset">Hapus semua data</button>
-    <p class="note">Data hanya tersimpan di browser perangkat ini. Menghapus data/cache browser akan menghapusnya — lakukan Backup secara rutin, dan pakai file backup untuk pindah ke HP/laptop lain.</p></div>`;
+    <p class="note">Data hanya tersimpan di browser perangkat ini. Menghapus data/cache browser akan menghapusnya — lakukan Backup secara rutin, dan pakai file backup untuk pindah ke HP/laptop lain.</p></div>
+  ${pinOn() ? '<button class="btn ghost block" data-act="lock">🔒 Kunci sekarang</button>' : ''}
+  <p class="note" style="text-align:center">Hartom Costing v2.2</p>`;
 }
 
 /* ===== Sheet editor ===== */
@@ -440,12 +524,42 @@ document.addEventListener('click', e => {
   const t = e.target.closest('[data-tab],[data-act],[data-open-menu],[data-open-bahan]');
   if (e.target === sheet) return closeSheet();
   if (!t) return;
+  const a0 = t.dataset.act || '';
+  if (!canUse() && !a0.startsWith('lk-')) return; // terkunci: abaikan semua kecuali tombol layar PIN
   if (t.dataset.tab) { tab = t.dataset.tab; return render(); }
   if (t.dataset.openMenu) return openMenu(t.dataset.openMenu);
   if (t.dataset.openBahan) return openBahan(t.dataset.openBahan);
   const a = t.dataset.act, i = +t.dataset.i;
   switch (a) {
-    case 'new-menu': return openMenu(null);
+    case 'lk-ok': {
+      const st = posSet(), v = document.getElementById('lk-pin').value;
+      return hashPin(v, st.pinSalt).then(h => { if (h === st.pinHash) unlock(); else { toast('PIN salah'); document.getElementById('lk-pin').value = ''; } });
+    }
+    case 'lk-lupa': {
+      if (!posSet().recHash) return toast('Belum ada kode pemulihan — reset PIN dari Hartom POS');
+      document.getElementById('lk-rec').hidden = false; return document.getElementById('lk-code').focus();
+    }
+    case 'lk-rec': {
+      const st = posSet(), v = String(document.getElementById('lk-code').value).toUpperCase().replace(/[^A-Z0-9]/g, '');
+      return hashPin(v, st.recSalt).then(h => {
+        if (v.length === 8 && h === st.recHash) { unlock(); toast('Terbuka — ganti PIN di Hartom POS ⚙️'); } else toast('Kode pemulihan salah');
+      });
+    }
+    case 'lock': return showLock();
+    case 'licsave': {
+      const code = (document.getElementById('lic-in').value || '').trim();
+      if (!code) return toast('Tempel kode lisensi dulu');
+      if (!LIC) return toast('Modul lisensi belum termuat — muat ulang halaman');
+      return LIC.verify(code).then(d => {
+        if (!d) return toast('Kode lisensi tidak valid');
+        if (d.habis) return toast('Kode ini sudah habis masa berlakunya');
+        S.set.lisensi = code; save(); lic = d; licSrc = 'Costing'; render(); toast('Lisensi aktif: ' + d.t);
+      });
+    }
+    case 'backupshare': return shareFile(`backup-hpp-${new Date().toISOString().slice(0, 10)}.json`, JSON.stringify(S, null, 2));
+    case 'new-menu':
+      if (demo() && S.menu.length >= DEMO_MENU) return toast(`Versi demo maks ${DEMO_MENU} menu — aktifkan lisensi di ⚙️`);
+      return openMenu(null);
     case 'new-bahan': return openBahan(null);
     case 'close': return closeSheet();
     case 'add-item':
@@ -455,6 +569,7 @@ document.addEventListener('click', e => {
     case 'save-menu': {
       if (!cur.nama.trim()) return toast('Nama menu belum diisi');
       if (cur.items.some(it => !it.bahanId)) return toast('Ada baris yang bahannya belum dipilih — pilih atau hapus (×)');
+      if (cur._new && demo() && S.menu.length >= DEMO_MENU) return toast(`Versi demo maks ${DEMO_MENU} menu — aktifkan lisensi di ⚙️`);
       const isNew = cur._new; delete cur._new;
       if (isNew) S.menu.push(cur); else S.menu[S.menu.findIndex(x => x.id === cur.id)] = cur;
       save(); closeSheet(); render(); return toast('Menu disimpan');
@@ -533,7 +648,15 @@ document.getElementById('fileIn').addEventListener('change', e => {
   r.readAsText(f);
 });
 
+// aktivitas apa pun memperpanjang waktu buka; Enter di layar PIN = tombol Buka
+['click', 'input', 'touchstart'].forEach(ev => document.addEventListener(ev, () => { if (unlocked) armIdle(); }, { passive: true, capture: true }));
+document.addEventListener('keydown', e => {
+  if (e.key !== 'Enter') return;
+  if (e.target.id === 'lk-pin') { e.preventDefault(); document.querySelector('[data-act=lk-ok]').click(); }
+  if (e.target.id === 'lk-code') { e.preventDefault(); document.querySelector('[data-act=lk-rec]').click(); }
+});
 render();
+cekLisensi();
 setTimeout(() => { const sp = document.getElementById('splash'); if (sp) { sp.classList.add('out'); setTimeout(() => sp.remove(), 400); } }, 800);
 </script>
 </body>
