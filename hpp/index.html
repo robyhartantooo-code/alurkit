@@ -243,13 +243,15 @@ function licCard() {
   return `<div class="card"><h3>Lisensi</h3><p class="note">Versi demo: maksimal ${DEMO_MENU} menu. Kalau Hartom POS di HP ini sudah berlisensi, Costing ikut aktif otomatis. Atau tempel kode lisensi di sini.</p>
     <input id="lic-in" autocomplete="off" placeholder="HTM-..."><button class="btn block" style="margin-top:8px" data-act="licsave">Aktifkan lisensi</button></div>`;
 }
-async function shareFile(name, text) { // Android: langsung ke Google Drive/WA; kalau tidak bisa, unduh biasa
+async function shareFile(name, text) { // Android: langsung ke Google Drive/WA; kalau tidak bisa, jelaskan alasannya lalu tawarkan unduh
   const opts = [new File([text], name, { type: 'application/json' }), new File([text], name.replace(/\.json$/, '.txt'), { type: 'text/plain' })];
-  const f = navigator.canShare ? opts.find(x => { try { return navigator.canShare({ files: [x] }); } catch (e) { return false; } }) : null;
-  let why = !navigator.share ? 'browser tidak mendukung berbagi' : !f ? 'HP tidak mengizinkan berbagi file ini' : '';
-  if (f) { try { await navigator.share({ files: [f], title: name }); return; } catch (e) { if (e && e.name === 'AbortError') return; why = (e && (e.name + ': ' + e.message)) || 'gagal'; } }
-  download(text, name, 'application/json');
-  toast('Tidak bisa dibagikan (' + why + '). File diunduh — buka Files › Download untuk kirim ke Drive/WA');
+  const ok = opts.map(x => { try { return !!(navigator.canShare && navigator.canShare({ files: [x] })); } catch (e) { return false; } });
+  const f = opts[ok.indexOf(true)];
+  let why = 'share:' + (navigator.share ? 'ada' : 'tidak') + ' · json:' + (ok[0] ? 'ya' : 'tidak') + ' · txt:' + (ok[1] ? 'ya' : 'tidak');
+  if (f) { try { await navigator.share({ files: [f], title: name }); return; } catch (e) { if (e && e.name === 'AbortError') return; why += ' · ' + ((e && (e.name + ': ' + e.message)) || 'gagal'); } }
+  openSheet(`<h2>Belum bisa dibagikan langsung</h2><p class="note">HP ini menolak membagikan file backup. Unduh dulu, lalu buka aplikasi <b>Files → Download</b> → tekan lama file → Bagikan ke Google Drive/WA.</p>
+    <p class="note">Info untuk perbaikan: ${esc(why)}</p>
+    <div class="actions"><button class="btn ghost" data-act="close">Tutup</button><button class="btn" data-act="backup">Unduh file</button></div>`);
 }
 
 /* ===== Rumus inti =====
@@ -402,7 +404,7 @@ function vSet() {
     <button class="btn danger block" data-act="reset">Hapus semua data</button>
     <p class="note">Data hanya tersimpan di browser perangkat ini. Menghapus data/cache browser akan menghapusnya — lakukan Backup secara rutin, dan pakai file backup untuk pindah ke HP/laptop lain.</p></div>
   ${pinOn() ? '<button class="btn ghost block" data-act="lock">🔒 Kunci sekarang</button>' : ''}
-  <p class="note" style="text-align:center">Hartom Costing v2.2.1</p>`;
+  <p class="note" style="text-align:center">Hartom Costing v2.2.2</p>`;
 }
 
 /* ===== Sheet editor ===== */
@@ -602,6 +604,7 @@ document.addEventListener('click', e => {
     case 'pick-ico': if (!cur) return; if (t.dataset.v) cur.ico = t.dataset.v; else delete cur.ico; return refreshIco();
     case 'csv': return exportCSV();
     case 'backup': {
+      closeSheet();
       const d = new Date().toISOString().slice(0, 10);
       return download(JSON.stringify(S, null, 2), `backup-hpp-${d}.json`, 'application/json');
     }
