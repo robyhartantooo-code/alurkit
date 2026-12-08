@@ -519,8 +519,10 @@ function lapTutup(x){
 async function shareFile(name, text){ // Android: langsung ke Google Drive/WA; kalau tidak bisa, unduh biasa
   const opts = [new File([text], name, {type:'application/json'}), new File([text], name.replace(/\.json$/, '.txt'), {type:'text/plain'})];
   const f = navigator.canShare ? opts.find(x => { try{ return navigator.canShare({files:[x]}); }catch(e){ return false; } }) : null;
-  if(f){ try{ await navigator.share({files:[f], title:name}); return; }catch(e){ if(e && e.name === 'AbortError') return; } }
+  let why = !navigator.share ? 'browser tidak mendukung berbagi' : !f ? 'HP tidak mengizinkan berbagi file ini' : '';
+  if(f){ try{ await navigator.share({files:[f], title:name}); return; }catch(e){ if(e && e.name === 'AbortError') return; why = (e && (e.name + ': ' + e.message)) || 'gagal'; } }
   dl(name, text, 'application/json');
+  setTimeout(() => toast('Tidak bisa dibagikan (' + why + '). File diunduh — buka Files › Download untuk kirim ke Drive/WA'), 1600);
 }
 
 /* ===== Struk sebagai gambar (PNG) ===== */
@@ -930,7 +932,7 @@ function vSet(){
   <div class="row" style="margin-top:8px"><button class="btn sec" data-act="backup">Unduh file</button><button class="btn sec" data-act="restore">Pulihkan</button></div>
   <input type="file" id="restore-file" accept=".json,.txt,application/json,text/plain" class="hidden"></div>
   <div class="card"><h3>Zona bahaya</h3><button class="btn bad" style="width:100%" data-act="reset">Hapus semua data</button></div>
-  <p class="muted" style="text-align:center">Hartom POS v2.2</p>`;
+  <p class="muted" style="text-align:center">Hartom POS v2.2.1</p>`;
 }
 function menuModal(id){
   const m = id ? menuById(id) : {nama:'', harga:'', hpp:'', kat:'Makanan', aktif:true};

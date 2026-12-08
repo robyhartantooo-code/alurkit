@@ -71,7 +71,7 @@ nav button.on{color:var(--pri);font-weight:700}
 .unit{background:var(--pri2);color:var(--pri);border-radius:10px;padding:10px;margin-top:12px;font-weight:600}
 .seg{display:flex;gap:6px;margin-top:4px}.seg button{flex:1;font:inherit;padding:9px;border-radius:10px;border:1px solid var(--line);background:#fff}
 .seg button.on{background:var(--pri);color:#fff;border-color:var(--pri)}
-#toast{position:fixed;left:50%;bottom:90px;transform:translateX(-50%);background:#14171c;color:#fff;padding:10px 14px;border-radius:10px;font-size:13px;opacity:0;transition:opacity .2s;pointer-events:none;z-index:20;max-width:90vw}
+#toast{position:fixed;left:50%;bottom:90px;transform:translateX(-50%);background:#14171c;color:#fff;padding:10px 14px;border-radius:10px;font-size:13px;opacity:0;transition:opacity .2s;pointer-events:none;z-index:60;max-width:90vw}
 #toast.on{opacity:1}
 .note{font-size:12px;color:var(--mute);line-height:1.5}
 .ico{width:40px;height:40px;border-radius:11px;background:var(--pri2);display:inline-flex;align-items:center;justify-content:center;font-size:21px;flex:0 0 40px}
@@ -246,8 +246,10 @@ function licCard() {
 async function shareFile(name, text) { // Android: langsung ke Google Drive/WA; kalau tidak bisa, unduh biasa
   const opts = [new File([text], name, { type: 'application/json' }), new File([text], name.replace(/\.json$/, '.txt'), { type: 'text/plain' })];
   const f = navigator.canShare ? opts.find(x => { try { return navigator.canShare({ files: [x] }); } catch (e) { return false; } }) : null;
-  if (f) { try { await navigator.share({ files: [f], title: name }); return; } catch (e) { if (e && e.name === 'AbortError') return; } }
+  let why = !navigator.share ? 'browser tidak mendukung berbagi' : !f ? 'HP tidak mengizinkan berbagi file ini' : '';
+  if (f) { try { await navigator.share({ files: [f], title: name }); return; } catch (e) { if (e && e.name === 'AbortError') return; why = (e && (e.name + ': ' + e.message)) || 'gagal'; } }
   download(text, name, 'application/json');
+  toast('Tidak bisa dibagikan (' + why + '). File diunduh — buka Files › Download untuk kirim ke Drive/WA');
 }
 
 /* ===== Rumus inti =====
@@ -400,7 +402,7 @@ function vSet() {
     <button class="btn danger block" data-act="reset">Hapus semua data</button>
     <p class="note">Data hanya tersimpan di browser perangkat ini. Menghapus data/cache browser akan menghapusnya — lakukan Backup secara rutin, dan pakai file backup untuk pindah ke HP/laptop lain.</p></div>
   ${pinOn() ? '<button class="btn ghost block" data-act="lock">🔒 Kunci sekarang</button>' : ''}
-  <p class="note" style="text-align:center">Hartom Costing v2.2</p>`;
+  <p class="note" style="text-align:center">Hartom Costing v2.2.1</p>`;
 }
 
 /* ===== Sheet editor ===== */
