@@ -745,7 +745,12 @@ async function cetak(o, opt){ // opt.viaTombol: boleh memunculkan daftar printer
   }
   try{
     await PR.send(PR.receipt(o, prStore(), opt));
-    if(p.dapur && !opt.ulang) await PR.send(PR.kitchen(o));
+    if(p.dapur && !opt.ulang){ // jeda 4 detik supaya struk pelanggan sempat disobek sebelum tiket dapur keluar
+      await PR.send(PR.cutLine());
+      toast('Sobek struk pelanggan — tiket dapur dicetak 4 detik lagi');
+      await new Promise(r => setTimeout(r, 4000));
+      await PR.send(PR.kitchen(o));
+    }
     o.dicetak = (o.dicetak || 0) + 1; save();
   }catch(e){ toast('Gagal cetak: ' + ((e && e.message) || e)); }
 }
@@ -934,7 +939,7 @@ function vSet(){
   <div class="row" style="margin-top:8px"><button class="btn sec" data-act="backup">Unduh file</button><button class="btn sec" data-act="restore">Pulihkan</button></div>
   <input type="file" id="restore-file" accept=".json,.txt,application/json,text/plain" class="hidden"></div>
   <div class="card"><h3>Zona bahaya</h3><button class="btn bad" style="width:100%" data-act="reset">Hapus semua data</button></div>
-  <p class="muted" style="text-align:center">Hartom POS v2.2.2</p>`;
+  <p class="muted" style="text-align:center">Hartom POS v2.2.3</p>`;
 }
 function menuModal(id){
   const m = id ? menuById(id) : {nama:'', harga:'', hpp:'', kat:'Makanan', aktif:true};

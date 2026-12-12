@@ -161,6 +161,11 @@
     return e.bytes();
   };
 
+  /* Garis potong + dorong kertas, supaya struk bisa disobek rapi sebelum tiket dapur keluar */
+  api.cutLine = function () {
+    return Esc().init().align(1).line('- - - - potong di sini - - - -').feed(3).bytes();
+  };
+
   /* Tiket dapur: tanpa harga, nomor & menu besar */
   api.kitchen = function (o) {
     const e = Esc().init().align(1).bold(true).line('TIKET DAPUR').size(3, 3).line('#' + o.no).size(1, 1).bold(false)
