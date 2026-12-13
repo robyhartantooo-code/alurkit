@@ -710,10 +710,12 @@ function suksesModal(o){
   openModal(`<p class="muted" style="text-align:center">Nomor antrean</p><div class="big">${o.no}</div>
   <p style="text-align:center;margin:8px 0 12px">${rp(o.total)} · ${o.metode==='tunai'?'Tunai':'QRIS'}</p>
   ${o.metode==='tunai'?`<div class="card" style="text-align:center;background:var(--acc2)">Kembalian<br><b style="font-size:28px">${rp(o.kembali)}</b></div>`:''}
+  <div id="dapur-slot" data-id="${o.id}"></div>
   <label>No. WhatsApp pembeli (opsional, untuk struk teks)</label><input id="wa-no" inputmode="tel" placeholder="08xxxxxxxxxx">
   <div class="row" style="margin-top:12px"><button class="btn sec" data-act="wa" data-id="${o.id}">Kirim teks WA</button><button class="btn sec" data-act="strukimg" data-id="${o.id}">Bagikan gambar</button></div>
   <button class="btn" style="width:100%;margin-top:8px" data-act="close">Selesai</button>
   ${prAvail() ? `<button class="btn sec" style="width:100%;margin-top:8px" data-act="print" data-id="${o.id}">🖨️ ${prSet().auto && PR.connected() ? 'Cetak ulang' : 'Cetak struk'}</button>` : ''}`);
+  dapurSlot();
 }
 
 /* ===== Printer struk Bluetooth (modul ../printer.js) ===== */
@@ -735,8 +737,30 @@ async function prConnect(){ // wajib dari ketukan tombol
   }catch(e){ if(!e || e.name !== 'NotFoundError') toast('Gagal menyambung: ' + ((e && e.message) || e)); return false; }
 }
 const prStore = () => ({nama:S.settings.nama, penutup:S.settings.penutup, logo:prSet().logo, demo:demo()});
+/* Tiket dapur dengan hitung mundur: kasir sempat menyobek struk pelanggan dulu */
+const DAPUR_DETIK = 10;
+let dapurQ = null; // {o, left, iv}
+function dapurSlot(){
+  const el = $('#dapur-slot'); if(!el) return;
+  el.innerHTML = dapurQ && el.dataset.id === dapurQ.o.id
+    ? `<button class="btn ok" style="width:100%;margin-top:10px" data-act="dapurnow">🍳 Cetak tiket dapur sekarang (${dapurQ.left})</button>` : '';
+}
+async function dapurCetak(){
+  if(!dapurQ) return;
+  const o = dapurQ.o; clearInterval(dapurQ.iv); dapurQ = null; dapurSlot();
+  try{
+    if(!PR.connected() && !(await PR.ensure(prSet()))) throw new Error('printer belum tersambung');
+    await PR.send(PR.kitchen(o));
+  }catch(e){ toast('Tiket dapur #' + o.no + ' gagal: ' + ((e && e.message) || e)); }
+}
+function dapurMulai(o){
+  dapurQ = {o, left:DAPUR_DETIK};
+  dapurQ.iv = setInterval(() => { if(!dapurQ) return; if(--dapurQ.left <= 0) dapurCetak(); else dapurSlot(); }, 1000);
+  dapurSlot();
+}
 async function cetak(o, opt){ // opt.viaTombol: boleh memunculkan daftar printer; opt.ulang: tandai cetak ulang
   opt = opt || {}; if(!PR) return;
+  if(dapurQ) await dapurCetak(); // tiket dapur pesanan sebelumnya dicetak dulu supaya urutan tidak tertukar
   const p = prSet();
   if(!PR.supported()){ if(opt.viaTombol && isAndroid) PR.rawbt(PR.receipt(o, prStore(), opt)); return; }
   if(!PR.connected() && !(await PR.ensure(p))){
@@ -745,11 +769,9 @@ async function cetak(o, opt){ // opt.viaTombol: boleh memunculkan daftar printer
   }
   try{
     await PR.send(PR.receipt(o, prStore(), opt));
-    if(p.dapur && !opt.ulang){ // jeda 4 detik supaya struk pelanggan sempat disobek sebelum tiket dapur keluar
+    if(p.dapur && !opt.ulang){ // tiket dapur menunggu: ketuk tombol setelah menyobek struk, atau tercetak sendiri setelah 10 detik
       await PR.send(PR.cutLine());
-      toast('Sobek struk pelanggan — tiket dapur dicetak 4 detik lagi');
-      await new Promise(r => setTimeout(r, 4000));
-      await PR.send(PR.kitchen(o));
+      dapurMulai(o); toast('Sobek struk pelanggan — tiket dapur tercetak dalam ' + DAPUR_DETIK + ' detik');
     }
     o.dicetak = (o.dicetak || 0) + 1; save();
   }catch(e){ toast('Gagal cetak: ' + ((e && e.message) || e)); }
@@ -939,7 +961,7 @@ function vSet(){
   <div class="row" style="margin-top:8px"><button class="btn sec" data-act="backup">Unduh file</button><button class="btn sec" data-act="restore">Pulihkan</button></div>
   <input type="file" id="restore-file" accept=".json,.txt,application/json,text/plain" class="hidden"></div>
   <div class="card"><h3>Zona bahaya</h3><button class="btn bad" style="width:100%" data-act="reset">Hapus semua data</button></div>
-  <p class="muted" style="text-align:center">Hartom POS v2.2.3</p>`;
+  <p class="muted" style="text-align:center">Hartom POS v2.2.4</p>`;
 }
 function menuModal(id){
   const m = id ? menuById(id) : {nama:'', harga:'', hpp:'', kat:'Makanan', aktif:true};
@@ -1092,6 +1114,7 @@ document.addEventListener('click', e => {
       });
       break;
     }
+    case 'dapurnow': dapurCetak(); break;
     case 'strukimg': { const o = S.orders.find(x => x.id === id); if(o) shareStruk(o).catch(() => toast('Gagal membuat gambar struk')); break; }
     case 'backupshare': backupShare(); break;
     case 'walap': {
