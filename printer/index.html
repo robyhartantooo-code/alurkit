@@ -217,7 +217,7 @@ function sampleReceipt(){
     .align(0).hr().bold(true).size(1, 2).line('No. Antrean: 7').size(1, 1).bold(false).hr();
   items.forEach(([n, q, h]) => e.line(n).lr('  ' + q + ' x ' + rp(h), rp(q * h)));
   e.hr().bold(true).lr('TOTAL', rp(total)).bold(false).lr('Tunai', rp(100000)).lr('Kembali', rp(100000 - total)).hr()
-    .align(1).line('Terima kasih!').line('Dicetak dengan Hartom').feed(4);
+    .align(1).line('Terima kasih!').raw(0x1b,0x4d,1).line('Powered by Hartom POS').raw(0x1b,0x4d,0).feed(4);
   return e.bytes();
 }
 

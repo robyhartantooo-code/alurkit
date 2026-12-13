@@ -105,6 +105,7 @@
       init: () => e.raw(0x1b, 0x40),
       align: n => e.raw(0x1b, 0x61, n),
       bold: on => e.raw(0x1b, 0x45, on ? 1 : 0),
+      font: n => e.raw(0x1b, 0x4d, n), // 0 = huruf normal, 1 = Font B (kecil, ±42 huruf/baris)
       size: (w, h) => e.raw(0x1d, 0x21, ((w - 1) << 4) | (h - 1)),
       text: s => { for (const ch of ascii(s)) b.push(ch.charCodeAt(0)); return e; },
       line: s => e.text((s || '') + '\n'),
@@ -157,7 +158,7 @@
     e.hr().align(1);
     if (st.penutup) e.wrapped(st.penutup);
     if (st.demo) e.line('Struk dari versi demo Hartom POS');
-    e.line('Dicetak dengan Hartom').feed(4);
+    e.font(1).line('Powered by Hartom POS').font(0).feed(4);
     return e.bytes();
   };
 

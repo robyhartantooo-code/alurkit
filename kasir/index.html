@@ -556,7 +556,7 @@ function strukCanvas(o){
   if(o.status === 'batal') txt('*** DIBATALKAN ***', {w:800, al:'c', col:'#dc2626'});
   hr();
   if(S.settings.penutup) txt(S.settings.penutup, {al:'c'});
-  txt(demo() ? 'Struk dari versi demo Hartom POS' : 'Dibuat dengan Hartom POS', {z:11, al:'c', col:'#9ca3af'});
+  txt(demo() ? 'Struk dari versi demo Hartom POS' : 'Powered by Hartom POS', {z:11, al:'c', col:'#9ca3af'});
   y += P;
   cv.width = W * SC; cv.height = y * SC; c.scale(SC, SC);
   c.fillStyle = '#fff'; c.fillRect(0, 0, W, y);
@@ -961,7 +961,7 @@ function vSet(){
   <div class="row" style="margin-top:8px"><button class="btn sec" data-act="backup">Unduh file</button><button class="btn sec" data-act="restore">Pulihkan</button></div>
   <input type="file" id="restore-file" accept=".json,.txt,application/json,text/plain" class="hidden"></div>
   <div class="card"><h3>Zona bahaya</h3><button class="btn bad" style="width:100%" data-act="reset">Hapus semua data</button></div>
-  <p class="muted" style="text-align:center">Hartom POS v2.2.4</p>`;
+  <p class="muted" style="text-align:center">Hartom POS v2.2.5</p>`;
 }
 function menuModal(id){
   const m = id ? menuById(id) : {nama:'', harga:'', hpp:'', kat:'Makanan', aktif:true};
